@@ -18,8 +18,7 @@ data class ArticleRecipeUiState(
     val isSubmitting: Boolean = false,
     val uploadProgressMessage: String? = null,
     val articles: List<Article> = emptyList(),
-    val featuredArticle: Article? = null,
-    val selectedCategory: String = "Nutrition",
+    val selectedCategory: String? = null,
     val searchQuery: String = "",
     val error: String? = null,
     val saveSuccess: Boolean = false,
@@ -47,15 +46,10 @@ class ArticleRecipeViewModel(
                 val query = _uiState.value.searchQuery
                 val allArticles = repository.getArticles(category = category, query = query)
 
-                // Pick first as featured or if empty null
-                val featured = allArticles.firstOrNull()
-                val list = if (allArticles.size > 1) allArticles.drop(1) else emptyList()
-
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        featuredArticle = featured,
-                        articles = list
+                        articles = allArticles
                     )
                 }
             } catch (e: Exception) {
@@ -70,11 +64,17 @@ class ArticleRecipeViewModel(
     }
 
     fun selectCategory(category: String) {
-        if (_uiState.value.selectedCategory == category) {
-            // toggle or keep
-            return
+        val newCategory = if (_uiState.value.selectedCategory.equals(category, ignoreCase = true) || category.equals("All", ignoreCase = true)) {
+            null
+        } else {
+            category
         }
-        _uiState.update { it.copy(selectedCategory = category) }
+        _uiState.update { it.copy(selectedCategory = newCategory) }
+        loadArticles()
+    }
+
+    fun clearCategoryFilter() {
+        _uiState.update { it.copy(selectedCategory = null) }
         loadArticles()
     }
 
@@ -89,7 +89,8 @@ class ArticleRecipeViewModel(
         title: String,
         category: String,
         summary: String,
-        content: String
+        content: String,
+        authorName: String? = null
     ) {
         viewModelScope.launch {
             _uiState.update {
@@ -123,6 +124,7 @@ class ArticleRecipeViewModel(
 
                 _uiState.update { it.copy(uploadProgressMessage = "Menyimpan artikel ke database...") }
                 val newArticle = NewArticle(
+                    authorName = authorName,
                     judul = title.trim(),
                     kategori = category,
                     ringkasan = summary.trim().ifBlank { null },
@@ -160,6 +162,8 @@ class ArticleRecipeViewModel(
     fun clearArticleDetail() {
         _uiState.update { it.copy(selectedArticleDetail = null) }
     }
+
+    suspend fun getAuthorName(userId: String?): String? = repository.getProfileName(userId)
 
     fun resetSaveSuccess() {
         _uiState.update { it.copy(saveSuccess = false) }

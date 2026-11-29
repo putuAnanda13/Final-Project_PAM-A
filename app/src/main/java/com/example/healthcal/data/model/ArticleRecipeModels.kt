@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 data class Article(
     val id: Long,
     @SerialName("user_id") val userId: String? = null,
-    @SerialName("author_name") val authorName: String? = "Dr. Sarah Jenkins",
+    @SerialName("author_name") val authorName: String? = null,
     val judul: String,
     val kategori: String, // "Nutrition", "Exercise", "Hydration", "Health"
     val ringkasan: String? = null,
