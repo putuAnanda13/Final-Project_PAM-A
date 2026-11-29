@@ -4,6 +4,7 @@ import com.example.healthcal.BuildConfig
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
+import io.github.jan.supabase.storage.Storage
 
 val supabase = createSupabaseClient(
     supabaseUrl = BuildConfig.SUPABASE_URL,
@@ -13,5 +14,6 @@ val supabase = createSupabaseClient(
         scheme = "healthcal"          // must match AndroidManifest + Supabase redirect URL
         host = "login-callback"
     }
-    install(Postgrest)            // used later for the CRUD feature
+    install(Postgrest)
+    install(Storage)
 }
