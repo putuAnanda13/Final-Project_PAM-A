@@ -28,9 +28,6 @@ import com.example.healthcal.ui.article.AddArticleScreen
 import com.example.healthcal.ui.article.ArticleDetailScreen
 import com.example.healthcal.ui.article.ArticleListScreen
 import com.example.healthcal.ui.article.ArticleRecipeViewModel
-import com.example.healthcal.ui.profile.EditProfileScreen
-import com.example.healthcal.ui.profile.ProfileScreen
-import com.example.healthcal.ui.profile.ProfileViewModel
 
 private val Page = androidx.compose.ui.graphics.Color(0xFFFAF9FC)
 private val Violet = androidx.compose.ui.graphics.Color(0xFF7C3AED)
@@ -43,16 +40,13 @@ fun HomeScreen(
     email: String?,
     onSignOut: () -> Unit,
     viewModel: DashboardViewModel,
-    articleViewModel: ArticleRecipeViewModel = viewModel(),
-    profileViewModel: ProfileViewModel = viewModel(),
+    articleViewModel: ArticleRecipeViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var tab by remember { mutableIntStateOf(0) }
     var showAdd by remember { mutableStateOf(false) }
     var isAddingArticle by remember { mutableStateOf(false) }
     var selectedArticle by remember { mutableStateOf<Article?>(null) }
-    var showProfile by remember { mutableStateOf(false) }
-    var showEditProfile by remember { mutableStateOf(false) }
     val tabs = listOf("Beranda", "Makanan", "Minum", "Aktivitas", "Artikel")
     LaunchedEffect(state.saved) {
         if (state.saved) {
@@ -64,7 +58,7 @@ fun HomeScreen(
     Scaffold(
         containerColor = Page,
         bottomBar = {
-            if (!showProfile && !showEditProfile && !isAddingArticle && selectedArticle == null) {
+            if (!isAddingArticle && selectedArticle == null) {
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 4.dp) {
                     tabs.forEachIndexed { index, label ->
                         NavigationBarItem(
@@ -73,8 +67,6 @@ fun HomeScreen(
                                 tab = index
                                 isAddingArticle = false
                                 selectedArticle = null
-                                showProfile = false
-                                showEditProfile = false
                             },
                             icon = { Text(listOf("⌂", "◉", "◒", "↗", "▤")[index], style = MaterialTheme.typography.titleLarge) },
                             label = { Text(label, style = MaterialTheme.typography.labelSmall) },
@@ -85,142 +77,107 @@ fun HomeScreen(
             }
         },
         floatingActionButton = {
-            if (!showProfile && !showEditProfile && (tab == 0 || tab == 1)) {
-                FloatingActionButton(onClick = { viewModel.clearFeedback(); showAdd = true }, containerColor = Violet, contentColor = MaterialTheme.colorScheme.onPrimary, shape = RoundedCornerShape(20.dp)) { Text("+", style = MaterialTheme.typography.headlineMedium) }
-            }
+            if (tab == 0 || tab == 1) FloatingActionButton(onClick = { viewModel.clearFeedback(); showAdd = true }, containerColor = Violet, contentColor = MaterialTheme.colorScheme.onPrimary, shape = RoundedCornerShape(20.dp)) { Text("+", style = MaterialTheme.typography.headlineMedium) }
         }
     ) { padding ->
-        when {
-            showEditProfile -> {
-                EditProfileScreen(
-                    viewModel = profileViewModel,
-                    userEmail = email,
-                    onNavigateBack = { showEditProfile = false }
+        if (tab == 4) {
+            if (isAddingArticle) {
+                AddArticleScreen(
+                    viewModel = articleViewModel,
+                    onNavigateBack = { isAddingArticle = false }
+                )
+            } else if (selectedArticle != null) {
+                ArticleDetailScreen(
+                    article = selectedArticle!!,
+                    onNavigateBack = { selectedArticle = null }
+                )
+            } else {
+                ArticleListScreen(
+                    viewModel = articleViewModel,
+                    onNavigateToAddArticle = { isAddingArticle = true },
+                    onArticleClick = { selectedArticle = it },
+                    modifier = Modifier.padding(padding)
                 )
             }
-            showProfile -> {
-                ProfileScreen(
-                    viewModel = profileViewModel,
-                    userEmail = email,
-                    onNavigateBack = { showProfile = false },
-                    onNavigateToEditProfile = { showEditProfile = true },
-                    onSignOut = onSignOut
-                )
-            }
-            tab == 4 -> {
-                if (isAddingArticle) {
-                    AddArticleScreen(
-                        viewModel = articleViewModel,
-                        userEmail = email,
-                        onNavigateBack = { isAddingArticle = false },
-                        onProfileClick = { showProfile = true }
-                    )
-                } else if (selectedArticle != null) {
-                    ArticleDetailScreen(
-                        article = selectedArticle!!,
-                        viewModel = articleViewModel,
-                        onNavigateBack = { selectedArticle = null },
-                        onProfileClick = { showProfile = true }
-                    )
-                } else {
-                    ArticleListScreen(
-                        viewModel = articleViewModel,
-                        onNavigateToAddArticle = { isAddingArticle = true },
-                        onArticleClick = { selectedArticle = it },
-                        onProfileClick = { showProfile = true },
-                        modifier = Modifier.padding(padding)
-                    )
+        } else {
+            LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                item {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column {
+                            Text(if (tab == 1) "Catatan makanan" else if (tab == 0) "NutriTrack" else tabs[tab], style = MaterialTheme.typography.headlineSmall, color = Ink, fontWeight = FontWeight.Bold)
+                            Text(if (tab == 1) "Catat dan pantau asupanmu" else "Halo${email?.substringBefore('@')?.let { ", $it" } ?: ""} 👋", color = Muted, style = MaterialTheme.typography.bodyMedium)
+                        }
+                        TextButton(onClick = onSignOut) { Text("Keluar", color = Violet) }
+                    }
                 }
-            }
-            else -> {
-                LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    item {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                            Column {
-                                Text(if (tab == 1) "Catatan makanan" else if (tab == 0) "NutriTrack" else tabs[tab], style = MaterialTheme.typography.headlineSmall, color = Ink, fontWeight = FontWeight.Bold)
-                                Text(if (tab == 1) "Catat dan pantau asupanmu" else "Halo${email?.substringBefore('@')?.let { ", $it" } ?: ""} 👋", color = Muted, style = MaterialTheme.typography.bodyMedium)
+                if (tab == 0 || tab == 1) {
+                    if (tab == 0) {
+                        item {
+                            Card(shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = Violet), modifier = Modifier.fillMaxWidth()) {
+                                Column(Modifier.padding(22.dp)) {
+                                    Text("KALORI HARI INI", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = .78f))
+                                    Spacer(Modifier.height(8.dp))
+                                    Row(verticalAlignment = Alignment.Bottom) {
+                                        Text("${state.calories}", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.ExtraBold)
+                                        Text("  /  2.000 kkal", modifier = Modifier.padding(bottom = 6.dp), color = MaterialTheme.colorScheme.onPrimary.copy(alpha = .8f))
+                                    }
+                                    Spacer(Modifier.height(12.dp))
+                                    LinearProgressIndicator(progress = { (state.calories / 2000f).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(8.dp), color = MaterialTheme.colorScheme.onPrimary, trackColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = .25f))
+                                    Spacer(Modifier.height(8.dp))
+                                    Text("${(2000 - state.calories).coerceAtLeast(0)} kkal tersisa dari target harian", color = MaterialTheme.colorScheme.onPrimary.copy(alpha = .88f), style = MaterialTheme.typography.bodySmall)
+                                }
                             }
-                            Box(
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(CircleShape)
-                                    .background(Violet)
-                                    .clickable { showProfile = true },
-                                contentAlignment = Alignment.Center
+                        }
+                        item {
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                MetricCard("Air minum", "—", "Tracker belum terhubung", Modifier.weight(1f), "💧")
+                                MetricCard("Aktivitas", "—", "Tracker belum terhubung", Modifier.weight(1f), "🏃")
+                            }
+                        }
+                        item {
+                            Card(
+                                shape = RoundedCornerShape(20.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                modifier = Modifier.fillMaxWidth().clickable { tab = 4 }
                             ) {
-                                Text("👤", fontSize = 18.sp)
-                            }
-                        }
-                    }
-                    if (tab == 0 || tab == 1) {
-                        if (tab == 0) {
-                            item {
-                                Card(shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = Violet), modifier = Modifier.fillMaxWidth()) {
-                                    Column(Modifier.padding(22.dp)) {
-                                        Text("KALORI HARI INI", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = .78f))
-                                        Spacer(Modifier.height(8.dp))
-                                        Row(verticalAlignment = Alignment.Bottom) {
-                                            Text(state.calories.toString(), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.ExtraBold)
-                                            Text("  /  2.000 kkal", modifier = Modifier.padding(bottom = 6.dp), color = MaterialTheme.colorScheme.onPrimary.copy(alpha = .8f))
-                                        }
-                                        Spacer(Modifier.height(12.dp))
-                                        LinearProgressIndicator(progress = { (state.calories / 2000f).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(8.dp), color = MaterialTheme.colorScheme.onPrimary, trackColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = .25f))
-                                        Spacer(Modifier.height(8.dp))
-                                        Text("${(2000 - state.calories).coerceAtLeast(0)} kkal tersisa dari target harian", color = MaterialTheme.colorScheme.onPrimary.copy(alpha = .88f), style = MaterialTheme.typography.bodySmall)
-                                    }
-                                }
-                            }
-                            item {
-                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    MetricCard("Air minum", "—", "Tracker belum terhubung", Modifier.weight(1f), "💧")
-                                    MetricCard("Aktivitas", "—", "Tracker belum terhubung", Modifier.weight(1f), "🏃")
-                                }
-                            }
-                            item {
-                                Card(
-                                    shape = RoundedCornerShape(20.dp),
-                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                    modifier = Modifier.fillMaxWidth().clickable { tab = 4 }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth().padding(16.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Box(
-                                                modifier = Modifier.size(42.dp).clip(CircleShape).background(Lilac),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Text("📖", fontSize = 18.sp)
-                                            }
-                                            Spacer(Modifier.width(12.dp))
-                                            Column {
-                                                Text("Artikel & Resep Sehat", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ink)
-                                                Text("Baca tips diet, hidrasi & olahraga", style = MaterialTheme.typography.bodySmall, color = Muted)
-                                            }
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Box(
+                                            modifier = Modifier.size(42.dp).clip(CircleShape).background(Lilac),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text("📖", fontSize = 18.sp)
                                         }
-                                        Text("→", color = Violet, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                                        Spacer(Modifier.width(12.dp))
+                                        Column {
+                                            Text("Artikel & Resep Sehat", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ink)
+                                            Text("Baca tips diet, hidrasi & olahraga", style = MaterialTheme.typography.bodySmall, color = Muted)
+                                        }
                                     }
+                                    Text("→", color = Violet, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
-                            item { SectionTitle("Makanan hari ini", onClick = { tab = 1 }) }
-                        } else {
-                            item { SectionTitle("Asupan hari ini", onClick = { showAdd = true }) }
                         }
-                        when {
-                            state.loading -> item { Box(Modifier.fillMaxWidth().padding(28.dp), Alignment.Center) { CircularProgressIndicator(color = Violet) } }
-                            state.error != null -> item {
-                                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
-                                    Column(Modifier.padding(16.dp)) { Text(state.error ?: "", color = MaterialTheme.colorScheme.onErrorContainer); TextButton(onClick = viewModel::refresh) { Text("Coba lagi") } }
-                                }
-                            }
-                            state.foods.isEmpty() -> item { EmptyFoodCard(onAdd = { showAdd = true }) }
-                            else -> items(state.foods, key = { it.id }) { food -> FoodRow(food) }
-                        }
+                        item { SectionTitle("Makanan hari ini", onClick = { tab = 1 }) }
                     } else {
-                        item { EmptyFeatureCard(tabs[tab]) }
+                        item { SectionTitle("Asupan hari ini", onClick = { showAdd = true }) }
                     }
+                    when {
+                        state.loading -> item { Box(Modifier.fillMaxWidth().padding(28.dp), Alignment.Center) { CircularProgressIndicator(color = Violet) } }
+                        state.error != null -> item {
+                            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+                                Column(Modifier.padding(16.dp)) { Text(state.error ?: "", color = MaterialTheme.colorScheme.onErrorContainer); TextButton(onClick = viewModel::refresh) { Text("Coba lagi") } }
+                            }
+                        }
+                        state.foods.isEmpty() -> item { EmptyFoodCard(onAdd = { showAdd = true }) }
+                        else -> items(state.foods, key = { it.id }) { food -> FoodRow(food) }
+                    }
+                } else {
+                    item { EmptyFeatureCard(tabs[tab]) }
                 }
             }
         }
@@ -236,13 +193,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun MetricCard(
-    title: String,
-    value: String = "—",
-    note: String = "Tracker belum terhubung",
-    modifier: Modifier = Modifier,
-    icon: String
-) {
+private fun MetricCard(title: String, value: String, note: String, modifier: Modifier, icon: String) {
     Card(modifier, shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.padding(16.dp)) {
             Text(icon, style = MaterialTheme.typography.titleLarge)
@@ -326,11 +277,11 @@ private fun AddFoodDialog(saving: Boolean, error: String?, onDismiss: () -> Unit
                     Field("Kalori (kkal)", calories, onChange = { calories = it }, numeric = true)
                     Field("Jumlah porsi", portion, onChange = { portion = it }, numeric = true)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Field("Karbo (g)", carbs, onChange = { carbs = it }, modifier = Modifier.weight(1f), numeric = true)
-                        Field("Protein (g)", protein, onChange = { protein = it }, modifier = Modifier.weight(1f), numeric = true)
-                        Field("Lemak (g)", fat, onChange = { fat = it }, modifier = Modifier.weight(1f), numeric = true)
+                        Field("Karbo (g)", carbs, onChange = { carbs = it }, numeric = true, modifier = Modifier.weight(1f))
+                        Field("Protein (g)", protein, onChange = { protein = it }, numeric = true, modifier = Modifier.weight(1f))
+                        Field("Lemak (g)", fat, onChange = { fat = it }, numeric = true, modifier = Modifier.weight(1f))
                     }
-                    error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                    if (error != null) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
             }
         },
@@ -349,13 +300,13 @@ private fun Field(
     label: String,
     value: String,
     onChange: (String) -> Unit,
-    modifier: Modifier = Modifier,
-    numeric: Boolean = false
+    numeric: Boolean = false,
+    modifier: Modifier = Modifier.fillMaxWidth()
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
-        modifier = if (modifier == Modifier) Modifier.fillMaxWidth() else modifier,
+        modifier = modifier,
         label = { Text(label) },
         singleLine = true,
         shape = RoundedCornerShape(16.dp),
