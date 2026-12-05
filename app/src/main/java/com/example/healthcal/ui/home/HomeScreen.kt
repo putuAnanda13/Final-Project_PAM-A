@@ -25,12 +25,15 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.healthcal.data.model.Article
 import com.example.healthcal.data.model.DrinkLog
 import com.example.healthcal.data.model.FoodLog
+import com.example.healthcal.data.model.WorkoutLog
 import com.example.healthcal.ui.article.AddArticleScreen
 import com.example.healthcal.ui.article.ArticleDetailScreen
 import com.example.healthcal.ui.article.ArticleListScreen
 import com.example.healthcal.ui.article.ArticleRecipeViewModel
 import com.example.healthcal.ui.water.WaterTrackerScreen
 import com.example.healthcal.ui.water.WaterTrackerViewModel
+import com.example.healthcal.ui.workout.WorkoutTrackerScreen
+import com.example.healthcal.ui.workout.WorkoutViewModel
 
 private val Page = androidx.compose.ui.graphics.Color(0xFFFAF9FC)
 private val Violet = androidx.compose.ui.graphics.Color(0xFF7C3AED)
@@ -44,10 +47,12 @@ fun HomeScreen(
     onSignOut: () -> Unit,
     viewModel: DashboardViewModel,
     articleViewModel: ArticleRecipeViewModel = viewModel(),
-    waterViewModel: WaterTrackerViewModel = viewModel()
+    waterViewModel: WaterTrackerViewModel = viewModel(),
+    workoutViewModel: WorkoutViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val waterState by waterViewModel.uiState.collectAsStateWithLifecycle()
+    val workoutState by workoutViewModel.uiState.collectAsStateWithLifecycle()
     val totalCalories = state.calories + waterState.totalCalories
 
     var tab by remember { mutableIntStateOf(0) }
@@ -122,6 +127,10 @@ fun HomeScreen(
                     modifier = Modifier.padding(padding)
                 )
             }
+        } else if (tab == 3) {
+            Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+                WorkoutTrackerScreen(viewModel = workoutViewModel)
+            }
         } else if (tab == 2) {
             WaterTrackerScreen(
                 viewModel = waterViewModel,
@@ -181,9 +190,9 @@ fun HomeScreen(
                                 )
                                 MetricCard(
                                     title = "Aktivitas",
-                                    value = "—",
-                                    note = "Tracker belum terhubung",
-                                    modifier = Modifier.weight(1f),
+                                    value = "${workoutState.totalCaloriesBurned} kkal",
+                                    note = "${workoutState.totalDurationMinutes} mnt · ${workoutState.workouts.size} sesi",
+                                    modifier = Modifier.weight(1f).clickable { tab = 3 },
                                     icon = "🏃"
                                 )
                             }
@@ -256,8 +265,28 @@ fun HomeScreen(
                             }
                         }
                     }
-                } else {
-                    item { EmptyFeatureCard(tabs[tab]) }
+                    item { SectionTitle("Aktivitas hari ini", onClick = { tab = 3 }) }
+                    when {
+                        workoutState.loading -> item {
+                            Box(Modifier.fillMaxWidth().padding(28.dp), Alignment.Center) {
+                                CircularProgressIndicator(color = Violet)
+                            }
+                        }
+                        workoutState.error != null -> item {
+                            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+                                Column(Modifier.padding(16.dp)) {
+                                    Text(workoutState.error ?: "", color = MaterialTheme.colorScheme.onErrorContainer)
+                                    TextButton(onClick = workoutViewModel::refresh) { Text("Coba lagi") }
+                                }
+                            }
+                        }
+                        workoutState.workouts.isEmpty() -> item {
+                            EmptyHomeWorkoutCard(onAdd = { tab = 3 })
+                        }
+                        else -> items(workoutState.workouts, key = { "workout_${it.id}" }) { workout ->
+                            HomeWorkoutRow(workout = workout, onClick = { tab = 3 })
+                        }
+                    }
                 }
             }
         }
@@ -356,15 +385,37 @@ private fun HomeDrinkRow(drink: DrinkLog, onClick: () -> Unit) {
 }
 
 @Composable
-private fun EmptyFeatureCard(name: String) {
-    Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Segera hadir", color = Violet, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text("Fitur $name sedang disiapkan.", color = Muted)
+private fun EmptyHomeWorkoutCard(onAdd: () -> Unit) {
+    Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(52.dp).background(Lilac, CircleShape), Alignment.Center) { Text("🏃", style = MaterialTheme.typography.titleLarge) }
+            Spacer(Modifier.height(12.dp))
+            Text("Belum ada aktivitas", color = Ink, fontWeight = FontWeight.SemiBold)
+            Text("Mulai catat olahragamu hari ini", color = Muted, style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = onAdd) { Text("Tambah aktivitas", color = Violet) }
         }
     }
 }
-
+@Composable
+private fun HomeWorkoutRow(workout: WorkoutLog, onClick: () -> Unit) {
+    Card(
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        modifier = Modifier.fillMaxWidth().clickable { onClick() }
+    ) {
+        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(workout.activityName, color = Ink, fontWeight = FontWeight.SemiBold)
+                val subtitle = listOfNotNull(
+                    workout.intensitas,
+                    "${workout.durationMinutes} mnt"
+                ).joinToString("  ·  ")
+                Text(subtitle, color = Muted, style = MaterialTheme.typography.bodySmall)
+            }
+            Text("${workout.caloriesBurned.toInt()} kkal", color = Violet, fontWeight = FontWeight.Bold)
+        }
+    }
+}
 @Composable
 private fun AddFoodDialog(saving: Boolean, error: String?, onDismiss: () -> Unit, onSave: (String, String, Double, String, Double?, Double?, Double?) -> Unit) {
     var name by remember { mutableStateOf("") }
