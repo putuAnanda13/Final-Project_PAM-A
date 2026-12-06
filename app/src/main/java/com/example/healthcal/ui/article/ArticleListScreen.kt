@@ -35,6 +35,7 @@ fun ArticleListScreen(
     viewModel: ArticleRecipeViewModel,
     onNavigateToAddArticle: () -> Unit,
     onArticleClick: (Article) -> Unit,
+    onProfileClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -87,7 +88,8 @@ fun ArticleListScreen(
                             modifier = Modifier
                                 .size(38.dp)
                                 .clip(CircleShape)
-                                .background(VioletPrimary),
+                                .background(VioletPrimary)
+                                .clickable(onClick = onProfileClick),
                             contentAlignment = Alignment.Center
                         ) {
                             Text("👤", fontSize = 16.sp)
@@ -202,139 +204,7 @@ fun ArticleListScreen(
                 }
             }
 
-            // FEATURED INSIGHT Section
-            if (uiState.featuredArticle != null) {
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(
-                            text = "FEATURED INSIGHT",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = VioletPrimary,
-                            letterSpacing = 1.sp
-                        )
-
-                        val featured = uiState.featuredArticle!!
-                        Card(
-                            shape = RoundedCornerShape(22.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color.White),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, CardBorderColor),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onArticleClick(featured) }
-                        ) {
-                            Column {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(180.dp)
-                                        .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
-                                        .background(Color(0xFFEDE9FE))
-                                ) {
-                                    if (!featured.imageUrl.isNullOrBlank()) {
-                                        AsyncImage(
-                                            model = featured.imageUrl,
-                                            contentDescription = featured.judul,
-                                            modifier = Modifier.fillMaxSize(),
-                                            contentScale = ContentScale.Crop
-                                        )
-                                    }
-
-                                    // Category Pill on Top Left
-                                    Box(
-                                        modifier = Modifier
-                                            .padding(12.dp)
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(LilacLight.copy(alpha = 0.95f))
-                                            .padding(horizontal = 10.dp, vertical = 4.dp)
-                                            .align(Alignment.TopStart)
-                                    ) {
-                                        Text(
-                                            text = "• ${featured.kategori}",
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = VioletPrimary
-                                        )
-                                    }
-
-                                    // Author & Read Time overlay
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .align(Alignment.BottomStart)
-                                            .background(Color.Black.copy(alpha = 0.45f))
-                                            .padding(horizontal = 14.dp, vertical = 6.dp)
-                                    ) {
-                                        Text(
-                                            text = "🕒 5 min read  •  By ${featured.authorName ?: "Dr. Sarah Jenkins"}",
-                                            color = Color.White,
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Medium
-                                        )
-                                    }
-                                }
-
-                                Column(modifier = Modifier.padding(16.dp)) {
-                                    Text(
-                                        text = featured.judul,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = TextDark,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-
-                                    if (!featured.ringkasan.isNullOrBlank()) {
-                                        Spacer(Modifier.height(6.dp))
-                                        Text(
-                                            text = featured.ringkasan,
-                                            fontSize = 13.sp,
-                                            color = TextMuted,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis,
-                                            lineHeight = 18.sp
-                                        )
-                                    }
-
-                                    Spacer(Modifier.height(12.dp))
-
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            modifier = Modifier.clickable { onArticleClick(featured) }
-                                        ) {
-                                            Text(
-                                                text = "Read full story",
-                                                color = VioletPrimary,
-                                                fontSize = 13.sp,
-                                                fontWeight = FontWeight.SemiBold
-                                            )
-                                            Spacer(Modifier.width(4.dp))
-                                            Text("→", color = VioletPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                                        }
-
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Text("♡", fontSize = 16.sp, color = TextMuted)
-                                            Spacer(Modifier.width(4.dp))
-                                            Text(
-                                                text = if (featured.likesCount >= 1000) "%.1fk".format(featured.likesCount / 1000.0) else "${featured.likesCount}",
-                                                fontSize = 12.sp,
-                                                color = TextMuted
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Latest Wellness Guides Section
+            // Latest Wellness Guides Section Header
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -351,7 +221,7 @@ fun ArticleListScreen(
                         Spacer(Modifier.width(8.dp))
                         Box(
                             modifier = Modifier
-                                .size(20.dp)
+                                .size(22.dp)
                                 .clip(CircleShape)
                                 .background(LilacLight),
                             contentAlignment = Alignment.Center
@@ -370,13 +240,13 @@ fun ArticleListScreen(
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = VioletPrimary,
-                        modifier = Modifier.clickable { viewModel.selectCategory("All") }
+                        modifier = Modifier.clickable { viewModel.clearCategoryFilter() }
                     )
                 }
             }
 
             // Guide List Items
-            if (uiState.articles.isEmpty() && !uiState.isLoading && uiState.featuredArticle == null) {
+            if (uiState.articles.isEmpty() && !uiState.isLoading) {
                 item {
                     Card(
                         shape = RoundedCornerShape(18.dp),
@@ -487,18 +357,31 @@ private fun GuideItemCard(
 
             // Content info
             Column(modifier = Modifier.weight(1f)) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(LilacLight)
-                        .padding(horizontal = 8.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = article.kategori,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = VioletPrimary
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(LilacLight)
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = article.kategori,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = VioletPrimary
+                        )
+                    }
+
+                    if (!article.authorName.isNullOrBlank()) {
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "oleh ${article.authorName}",
+                            fontSize = 11.sp,
+                            color = TextMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
 
                 Spacer(Modifier.height(4.dp))

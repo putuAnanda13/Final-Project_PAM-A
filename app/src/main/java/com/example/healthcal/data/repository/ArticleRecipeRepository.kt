@@ -10,6 +10,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -19,7 +23,44 @@ import java.util.UUID
 
 class ArticleRecipeRepository {
     private val http = OkHttpClient()
-    private val json = Json { ignoreUnknownKeys = true }
+    private val json = Json { 
+        ignoreUnknownKeys = true 
+        explicitNulls = false
+    }
+
+    suspend fun getProfileName(userId: String? = null): String? = withContext(Dispatchers.IO) {
+        val token = TokenManager.getAccessToken() ?: BuildConfig.SUPABASE_ANON_KEY
+        val urlBuilder = "${BuildConfig.SUPABASE_URL.trimEnd('/')}/rest/v1/profile".toHttpUrl().newBuilder()
+            .addQueryParameter("select", "nama,email")
+
+        if (!userId.isNullOrBlank()) {
+            urlBuilder.addQueryParameter("id", "eq.$userId")
+        }
+
+        try {
+            val request = Request.Builder()
+                .url(urlBuilder.build())
+                .header("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                .header("Authorization", "Bearer $token")
+                .header("Accept", "application/json")
+                .get()
+                .build()
+
+            http.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return@withContext null
+                val body = response.body?.string().orEmpty()
+                val jsonArray = json.parseToJsonElement(body).jsonArray
+                if (jsonArray.isNotEmpty()) {
+                    val obj = jsonArray[0].jsonObject
+                    val nama = obj["nama"]?.jsonPrimitive?.contentOrNull
+                    val email = obj["email"]?.jsonPrimitive?.contentOrNull
+                    nama?.takeIf { it.isNotBlank() } ?: email?.substringBefore('@')?.replaceFirstChar { it.uppercase() }
+                } else null
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
 
     suspend fun getArticles(category: String? = null, query: String? = null): List<Article> = withContext(Dispatchers.IO) {
         val token = TokenManager.getAccessToken() ?: BuildConfig.SUPABASE_ANON_KEY
@@ -109,22 +150,59 @@ class ArticleRecipeRepository {
     suspend fun createArticle(newArticle: NewArticle): Article = withContext(Dispatchers.IO) {
         val token = TokenManager.getAccessToken() ?: error("Sesi berakhir. Silakan login kembali.")
         val url = "${BuildConfig.SUPABASE_URL.trimEnd('/')}/rest/v1/artikel_kesehatan"
-        val body = json.encodeToString(newArticle).toRequestBody("application/json".toMediaType())
 
-        val request = Request.Builder()
+        // Percobaan 1: Mengirim payload lengkap (termasuk author_name jika ada)
+        val firstAttemptBody = json.encodeToString(newArticle).toRequestBody("application/json".toMediaType())
+        val firstRequest = Request.Builder()
             .url(url)
             .header("apikey", BuildConfig.SUPABASE_ANON_KEY)
             .header("Authorization", "Bearer $token")
             .header("Content-Type", "application/json")
             .header("Prefer", "return=representation")
-            .post(body)
+            .post(firstAttemptBody)
             .build()
 
-        http.newCall(request).execute().use { response ->
+        http.newCall(firstRequest).execute().use { response ->
             val responseBody = response.body?.string().orEmpty()
-            check(response.isSuccessful) { "Gagal mempublikasikan artikel (${response.code}): $responseBody" }
-            val list = json.decodeFromString<List<Article>>(responseBody)
-            list.firstOrNull() ?: error("Data artikel baru tidak dapat dikembalikan.")
+            if (response.isSuccessful) {
+                val list = json.decodeFromString<List<Article>>(responseBody)
+                return@withContext list.firstOrNull() ?: error("Data artikel baru tidak dapat dikembalikan.")
+            }
+
+            // Fallback jika tabel Supabase belum memiliki kolom author_name (PGRST204)
+            if (responseBody.contains("PGRST204") && responseBody.contains("author_name")) {
+                val fallbackJson = buildString {
+                    append("{")
+                    append("\"judul\":").append(json.encodeToString(newArticle.judul))
+                    append(",\"kategori\":").append(json.encodeToString(newArticle.kategori))
+                    append(",\"konten\":").append(json.encodeToString(newArticle.konten))
+                    if (!newArticle.ringkasan.isNullOrBlank()) {
+                        append(",\"ringkasan\":").append(json.encodeToString(newArticle.ringkasan))
+                    }
+                    if (!newArticle.imageUrl.isNullOrBlank()) {
+                        append(",\"gambar_url\":").append(json.encodeToString(newArticle.imageUrl))
+                    }
+                    append("}")
+                }
+
+                val fallbackRequest = Request.Builder()
+                    .url(url)
+                    .header("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                    .header("Authorization", "Bearer $token")
+                    .header("Content-Type", "application/json")
+                    .header("Prefer", "return=representation")
+                    .post(fallbackJson.toRequestBody("application/json".toMediaType()))
+                    .build()
+
+                http.newCall(fallbackRequest).execute().use { fbResponse ->
+                    val fbBody = fbResponse.body?.string().orEmpty()
+                    check(fbResponse.isSuccessful) { "Gagal mempublikasikan artikel (${fbResponse.code}): $fbBody" }
+                    val list = json.decodeFromString<List<Article>>(fbBody)
+                    return@withContext list.firstOrNull() ?: error("Data artikel baru tidak dapat dikembalikan.")
+                }
+            }
+
+            error("Gagal mempublikasikan artikel (${response.code}): $responseBody")
         }
     }
 }

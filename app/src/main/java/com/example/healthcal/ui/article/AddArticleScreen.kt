@@ -3,12 +3,10 @@ package com.example.healthcal.ui.article
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -38,7 +36,9 @@ private val CardBorderColor = Color(0xFFEBE7F5)
 @Composable
 fun AddArticleScreen(
     viewModel: ArticleRecipeViewModel,
-    onNavigateBack: () -> Unit
+    userEmail: String? = null,
+    onNavigateBack: () -> Unit,
+    onProfileClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
@@ -49,8 +49,9 @@ fun AddArticleScreen(
     var summary by remember { mutableStateOf("") }
     var content by remember { mutableStateOf("") }
 
-    val photoPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
+    // Membuka file explorer / dokumen perangkat (termasuk file dari laptop di emulator/device)
+    val filePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
         if (uri != null) {
             imageUri = uri
@@ -73,6 +74,17 @@ fun AddArticleScreen(
 
     val wordCount = remember(content) {
         if (content.isBlank()) 0 else content.trim().split(Regex("\\s+")).size
+    }
+
+    var authorName by remember(userEmail) {
+        mutableStateOf(userEmail?.substringBefore('@')?.replaceFirstChar { it.uppercase() } ?: "Penulis")
+    }
+
+    LaunchedEffect(Unit) {
+        val profileName = viewModel.getAuthorName(null)
+        if (!profileName.isNullOrBlank()) {
+            authorName = profileName
+        }
     }
 
     Scaffold(
@@ -98,7 +110,8 @@ fun AddArticleScreen(
                             .padding(end = 16.dp)
                             .size(36.dp)
                             .clip(CircleShape)
-                            .background(VioletPrimary),
+                            .background(VioletPrimary)
+                            .clickable(onClick = onProfileClick),
                         contentAlignment = Alignment.Center
                     ) {
                         Text("👤", fontSize = 16.sp)
@@ -129,7 +142,8 @@ fun AddArticleScreen(
                             title = title,
                             category = selectedCategory,
                             summary = summary,
-                            content = content
+                            content = content,
+                            authorName = authorName
                         )
                     },
                     enabled = !uiState.isSubmitting && title.isNotBlank() && content.isNotBlank(),
@@ -223,9 +237,8 @@ fun AddArticleScreen(
                             .background(Color(0xFFF6F4FD))
                             .border(1.dp, Color(0xFFDDD6FE), RoundedCornerShape(18.dp))
                             .clickable {
-                                photoPickerLauncher.launch(
-                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                                )
+                                // Membuka file browser Android
+                                filePickerLauncher.launch("image/*")
                             },
                         contentAlignment = Alignment.Center
                     ) {
@@ -263,14 +276,14 @@ fun AddArticleScreen(
                                 }
                                 Spacer(Modifier.height(8.dp))
                                 Text(
-                                    "Pilih gambar atau seret ke sini",
+                                    "Pilih gambar dari file perangkat",
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp,
                                     color = TextDark
                                 )
                                 Spacer(Modifier.height(4.dp))
                                 Text(
-                                    "JPG, PNG maks 5MB • Rasio lanskap 16:9 disarankan",
+                                    "JPG, PNG maks 5MB • Akses file laptop/perangkat",
                                     fontSize = 11.sp,
                                     color = TextMuted
                                 )

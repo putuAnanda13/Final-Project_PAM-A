@@ -1,13 +1,14 @@
 package com.example.healthcal.ui.article
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -18,6 +19,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.healthcal.data.model.Article
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 private val VioletPrimary = Color(0xFF5B16D1)
 private val LilacLight = Color(0xFFF3E8FF)
@@ -28,16 +31,22 @@ private val TextMuted = Color(0xFF716B82)
 @Composable
 fun ArticleDetailScreen(
     article: Article,
-    onNavigateBack: () -> Unit
+    viewModel: ArticleRecipeViewModel? = null,
+    onNavigateBack: () -> Unit,
+    onProfileClick: () -> Unit = {}
 ) {
+    val displayDate = remember(article.createdAt) {
+        formatArticleDate(article.createdAt)
+    }
+
     Scaffold(
         containerColor = Color(0xFFFAF9FD),
         topBar = {
             TopAppBar(
                 title = {
                     Text(
-                        text = "Detail Artikel",
-                        style = MaterialTheme.typography.titleMedium,
+                        text = "Article Detail",
+                        style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = TextDark
                     )
@@ -51,11 +60,13 @@ fun ArticleDetailScreen(
                     Box(
                         modifier = Modifier
                             .padding(end = 16.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(LilacLight)
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(VioletPrimary)
+                            .clickable(onClick = onProfileClick),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text("♡ ${article.likesCount}", fontSize = 12.sp, color = VioletPrimary, fontWeight = FontWeight.Bold)
+                        Text("👤", fontSize = 16.sp)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFFFAF9FD))
@@ -67,17 +78,18 @@ fun ArticleDetailScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            // Sampul Foto
-            if (!article.imageUrl.isNullOrBlank()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(210.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                ) {
+            // Gambar Sampul dengan Overlay Kategori di kiri-atas & Tanggal di kiri-bawah
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(210.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Color(0xFFEDE9FE))
+            ) {
+                if (!article.imageUrl.isNullOrBlank()) {
                     AsyncImage(
                         model = article.imageUrl,
                         contentDescription = article.judul,
@@ -85,19 +97,15 @@ fun ArticleDetailScreen(
                         contentScale = ContentScale.Crop
                     )
                 }
-            }
 
-            // Kategori Badge & Meta
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+                // Overlay Kategori (kiri atas)
                 Box(
                     modifier = Modifier
+                        .padding(14.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(LilacLight)
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .background(LilacLight.copy(alpha = 0.95f))
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                        .align(Alignment.TopStart)
                 ) {
                     Text(
                         text = "• ${article.kategori}",
@@ -107,53 +115,51 @@ fun ArticleDetailScreen(
                     )
                 }
 
-                Text(
-                    text = "By ${article.authorName ?: "HealthCal Expert"}",
-                    color = TextMuted,
-                    fontSize = 12.sp
-                )
-            }
-
-            // Judul
-            Text(
-                text = article.judul,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.ExtraBold,
-                color = TextDark,
-                lineHeight = 32.sp
-            )
-
-            // Ringkasan
-            if (!article.ringkasan.isNullOrBlank()) {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color(0xFFF6F3FE),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE9D5FF))
+                // Overlay Tanggal (kiri bawah)
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(14.dp)
                 ) {
-                    Row(modifier = Modifier.padding(14.dp)) {
-                        Text("❝", fontSize = 24.sp, color = VioletPrimary, modifier = Modifier.padding(end = 8.dp))
-                        Text(
-                            text = article.ringkasan,
-                            fontSize = 13.sp,
-                            color = TextDark,
-                            lineHeight = 20.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
+                    Text(
+                        text = displayDate,
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium
+                    )
                 }
             }
 
-            Divider(color = Color(0xFFE5E7EB), thickness = 1.dp)
-
-            // Isi Konten
+            // Judul Artikel
             Text(
-                text = article.konten,
-                style = MaterialTheme.typography.bodyLarge,
-                color = TextDark.copy(alpha = 0.88f),
-                lineHeight = 24.sp
+                text = article.judul,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                color = TextDark,
+                lineHeight = 30.sp
             )
 
-            Spacer(Modifier.height(32.dp))
+            // Isi Konten Artikel
+            Text(
+                text = article.konten,
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextDark.copy(alpha = 0.85f),
+                lineHeight = 22.sp
+            )
+
+            Spacer(Modifier.height(24.dp))
         }
+    }
+}
+
+private fun formatArticleDate(rawDate: String?): String {
+    if (rawDate.isNullOrBlank()) return "Oct 22, 2024"
+    return try {
+        val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val date = parser.parse(rawDate.take(10))
+        val formatter = SimpleDateFormat("MMM dd, yyyy", Locale.US)
+        date?.let { formatter.format(it) } ?: rawDate.take(10)
+    } catch (_: Exception) {
+        "Oct 22, 2024"
     }
 }
