@@ -76,31 +76,19 @@ fun WorkoutTrackerScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceVariant),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("💪", fontSize = 18.sp)
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column {
-                            Text(
-                                text = "Pelacak Olahraga",
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
+                    Column {
+                        Text(
+                            text = "Pelacak Olahraga",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
                             )
-                            Text(
-                                text = "Aktivitas & Pembakaran Kalori",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                        )
+                        Text(
+                            text = "Aktivitas & Pembakaran Kalori",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
 
                     TextButton(onClick = { viewModel.refresh() }) {
@@ -112,7 +100,6 @@ fun WorkoutTrackerScreen(
                     }
                 }
             }
-
             // Pesan Error jika ada
             if (uiState.error != null) {
                 item {
@@ -278,12 +265,6 @@ fun WorkoutTrackerScreen(
                         }
                     )
                 }
-            }
-
-            // 7. Kartu Tips Sehat Hari Ini
-            item {
-                HealthyTipCard()
-                Spacer(modifier = Modifier.height(12.dp))
             }
         }
     }
@@ -866,45 +847,6 @@ private fun EmptyWorkoutCard(onAddClick: () -> Unit) {
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
             ) {
                 Text("Tambah Sekarang", color = MaterialTheme.colorScheme.primary)
-            }
-        }
-    }
-}
-
-@Composable
-private fun HealthyTipCard() {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("💡", fontSize = 18.sp)
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Tips Sehat Hari Ini",
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                )
-                Text(
-                    text = "Minum 250 ml air mineral setelah kardio untuk menjaga hidrasi dan metabolisme optimal.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
         }
     }

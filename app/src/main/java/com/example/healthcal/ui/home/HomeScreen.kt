@@ -264,7 +264,6 @@ fun HomeScreen(
                                 HomeDrinkRow(drink = drink, onClick = { tab = 2 })
                             }
                         }
-                    }
                     item { SectionTitle("Aktivitas hari ini", onClick = { tab = 3 }) }
                     when {
                         workoutState.loading -> item {
@@ -287,6 +286,7 @@ fun HomeScreen(
                             HomeWorkoutRow(workout = workout, onClick = { tab = 3 })
                         }
                     }
+                }
                 }
             }
         }

@@ -1,6 +1,8 @@
 package com.example.healthcal.ui.workout
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import android.content.Context
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.healthcal.data.model.WorkoutLog
 import com.example.healthcal.data.repository.WorkoutRepository
@@ -25,10 +27,18 @@ data class WorkoutUiState(
 )
 
 class WorkoutViewModel(
-    private val repository: WorkoutRepository = WorkoutRepository()
-) : ViewModel() {
+    application: Application
+) : AndroidViewModel(application) {
 
-    private val _uiState = MutableStateFlow(WorkoutUiState())
+    private val repository = WorkoutRepository()
+    private val prefs = application.getSharedPreferences("workout_target_prefs", Context.MODE_PRIVATE)
+
+    private val _uiState = MutableStateFlow(
+        WorkoutUiState(
+            targetCaloriesBurned = prefs.getInt("target_calories", 0),
+            targetDurationMinutes = prefs.getInt("target_duration", 0)
+        )
+    )
     val uiState: StateFlow<WorkoutUiState> = _uiState.asStateFlow()
 
     init {
@@ -114,10 +124,18 @@ class WorkoutViewModel(
     }
 
     fun updateTargets(calorieTarget: Int, durationTarget: Int) {
+        val validCalories = calorieTarget.coerceAtLeast(0)
+        val validDuration = durationTarget.coerceAtLeast(0)
+
+        prefs.edit()
+            .putInt("target_calories", validCalories)
+            .putInt("target_duration", validDuration)
+            .apply()
+
         _uiState.update {
             it.copy(
-                targetCaloriesBurned = calorieTarget.coerceAtLeast(0),
-                targetDurationMinutes = durationTarget.coerceAtLeast(0)
+                targetCaloriesBurned = validCalories,
+                targetDurationMinutes = validDuration
             )
         }
     }
