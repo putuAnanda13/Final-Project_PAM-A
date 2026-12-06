@@ -197,7 +197,7 @@ fun EditProfileScreen(
                                     contentScale = ContentScale.Crop
                                 )
                             } else {
-                                Text("👩", fontSize = 40.sp)
+                                Text("👨", fontSize = 40.sp)
                             }
                         }
 
