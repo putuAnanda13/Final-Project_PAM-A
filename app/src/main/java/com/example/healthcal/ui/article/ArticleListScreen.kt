@@ -14,7 +14,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -22,13 +21,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.healthcal.data.model.Article
-
-private val VioletPrimary = Color(0xFF5B16D1)
-private val LilacLight = Color(0xFFF3E8FF)
-private val TextDark = Color(0xFF1E1B2E)
-private val TextMuted = Color(0xFF716B82)
-private val PageBg = Color(0xFFFAF9FD)
-private val CardBorderColor = Color(0xFFEBE7F5)
+import com.example.healthcal.ui.components.AppTabHeader
+import com.example.healthcal.ui.components.HealthCalCard
+import com.example.healthcal.ui.components.SectionTitleRow
+import com.example.healthcal.ui.components.healthCalTextFieldColors
 
 @Composable
 fun ArticleListScreen(
@@ -40,62 +36,19 @@ fun ArticleListScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
-    Box(modifier = modifier.fillMaxSize().background(PageBg)) {
+    Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 90.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            // Header: NUTRITRACK Articles + Streak + Profile
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(
-                            text = "NUTRITRACK",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = VioletPrimary,
-                            letterSpacing = 1.sp
-                        )
-                        Text(
-                            text = "Articles",
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = TextDark
-                        )
-                    }
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = Color.White,
-                            tonalElevation = 2.dp,
-                            modifier = Modifier.size(38.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text("🔥", fontSize = 16.sp)
-                            }
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(VioletPrimary)
-                                .clickable(onClick = onProfileClick),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("👤", fontSize = 16.sp)
-                        }
-                    }
-                }
+                AppTabHeader(
+                    eyebrow = "NUTRITRACK",
+                    title = "Artikel & Resep",
+                    subtitle = "Panduan nutrisi, hidrasi & olahraga",
+                    onProfileClick = onProfileClick
+                )
             }
 
             // Search Bar
@@ -105,38 +58,35 @@ fun ArticleListScreen(
                     onValueChange = viewModel::updateSearchQuery,
                     placeholder = {
                         Text(
-                            "Search articles, recipes, guides...",
+                            "Cari artikel, resep, panduan...",
                             fontSize = 14.sp,
-                            color = TextMuted
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     },
                     leadingIcon = {
                         Text("🔍", fontSize = 16.sp, modifier = Modifier.padding(start = 4.dp))
                     },
                     trailingIcon = {
-                        Text("☷", fontSize = 18.sp, color = TextMuted, modifier = Modifier.padding(end = 4.dp))
+                        if (uiState.searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { viewModel.updateSearchQuery("") }) {
+                                Text("✕", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
                     },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(18.dp),
                     singleLine = true,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        unfocusedContainerColor = Color.White,
-                        focusedContainerColor = Color.White,
-                        unfocusedBorderColor = CardBorderColor,
-                        focusedBorderColor = VioletPrimary
-                    )
+                    colors = healthCalTextFieldColors()
                 )
             }
 
-            // Category Chips Row
+            // Category Chips Row (keep DB values intact)
             item {
                 val categoryMap = listOf(
-                    "Nutrition" to "🍴",
-                    "Exercise" to "🏃",
-                    "Hydration" to "💧",
-                    "Health" to "🤍"
+                    Triple("Nutrition", "Nutrisi", "🍴"),
+                    Triple("Exercise", "Olahraga", "🏃"),
+                    Triple("Hydration", "Hidrasi", "💧"),
+                    Triple("Health", "Kesehatan", "🤍")
                 )
 
                 Row(
@@ -145,12 +95,16 @@ fun ArticleListScreen(
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    categoryMap.forEach { (cat, icon) ->
-                        val isSelected = uiState.selectedCategory == cat
+                    categoryMap.forEach { (catKey, catLabel, icon) ->
+                        val isSelected = uiState.selectedCategory == catKey
                         Surface(
-                            onClick = { viewModel.selectCategory(cat) },
+                            onClick = { viewModel.selectCategory(catKey) },
                             shape = RoundedCornerShape(20.dp),
-                            color = if (isSelected) VioletPrimary else Color(0xFFF3F2F8),
+                            color = if (isSelected) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainer
+                            },
                             modifier = Modifier.height(38.dp)
                         ) {
                             Row(
@@ -160,10 +114,14 @@ fun ArticleListScreen(
                                 Text(icon, fontSize = 13.sp)
                                 Spacer(Modifier.width(6.dp))
                                 Text(
-                                    text = cat,
+                                    text = catLabel,
                                     fontSize = 13.sp,
                                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                    color = if (isSelected) Color.White else TextDark
+                                    color = if (isSelected) {
+                                        MaterialTheme.colorScheme.onPrimary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    }
                                 )
                             }
                         }
@@ -180,7 +138,7 @@ fun ArticleListScreen(
                             .padding(vertical = 32.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        CircularProgressIndicator(color = VioletPrimary)
+                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                     }
                 }
             } else if (uiState.error != null) {
@@ -204,67 +162,45 @@ fun ArticleListScreen(
                 }
             }
 
-            // Latest Wellness Guides Section Header
+            // Section Header
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = "Latest Wellness Guides",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = TextDark
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Box(
-                            modifier = Modifier
-                                .size(22.dp)
-                                .clip(CircleShape)
-                                .background(LilacLight),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "${uiState.articles.size}",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = VioletPrimary
-                            )
-                        }
-                    }
-
-                    Text(
-                        text = "View All",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = VioletPrimary,
-                        modifier = Modifier.clickable { viewModel.clearCategoryFilter() }
-                    )
-                }
+                SectionTitleRow(
+                    title = "Panduan Terbaru",
+                    countBadge = uiState.articles.size,
+                    actionLabel = "Lihat semua",
+                    onActionClick = viewModel::clearCategoryFilter
+                )
             }
 
             // Guide List Items
             if (uiState.articles.isEmpty() && !uiState.isLoading) {
                 item {
-                    Card(
-                        shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
+                    HealthCalCard(shape = RoundedCornerShape(22.dp)) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(24.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text("Belum Ada Artikel", fontWeight = FontWeight.Bold, color = TextDark)
+                            Box(
+                                modifier = Modifier
+                                    .size(52.dp)
+                                    .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("📖", style = MaterialTheme.typography.titleLarge)
+                            }
+                            Spacer(Modifier.height(12.dp))
+                            Text(
+                                "Belum Ada Artikel",
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
                             Spacer(Modifier.height(4.dp))
                             Text(
                                 "Jadilah yang pertama menulis panduan atau resep sehat!",
                                 fontSize = 12.sp,
-                                color = TextMuted
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -282,9 +218,9 @@ fun ArticleListScreen(
         // Floating Action Button: + Tambah Artikel
         FloatingActionButton(
             onClick = onNavigateToAddArticle,
-            containerColor = VioletPrimary,
-            contentColor = Color.White,
-            shape = RoundedCornerShape(28.dp),
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            shape = RoundedCornerShape(20.dp),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(end = 20.dp, bottom = 20.dp)
@@ -311,13 +247,9 @@ private fun GuideItemCard(
     article: Article,
     onClick: () -> Unit
 ) {
-    Card(
+    HealthCalCard(
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = androidx.compose.foundation.BorderStroke(1.dp, CardBorderColor),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
+        onClick = onClick
     ) {
         Row(
             modifier = Modifier
@@ -331,7 +263,7 @@ private fun GuideItemCard(
                 modifier = Modifier
                     .size(72.dp)
                     .clip(CircleShape)
-                    .background(LilacLight)
+                    .background(MaterialTheme.colorScheme.primaryContainer)
             ) {
                 if (!article.imageUrl.isNullOrBlank()) {
                     AsyncImage(
@@ -361,14 +293,14 @@ private fun GuideItemCard(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .background(LilacLight)
+                            .background(MaterialTheme.colorScheme.primaryContainer)
                             .padding(horizontal = 8.dp, vertical = 2.dp)
                     ) {
                         Text(
                             text = article.kategori,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
-                            color = VioletPrimary
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     }
 
@@ -377,7 +309,7 @@ private fun GuideItemCard(
                         Text(
                             text = "oleh ${article.authorName}",
                             fontSize = 11.sp,
-                            color = TextMuted,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -390,7 +322,7 @@ private fun GuideItemCard(
                     text = article.judul,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
-                    color = TextDark,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -400,7 +332,7 @@ private fun GuideItemCard(
                     Text(
                         text = article.ringkasan,
                         fontSize = 12.sp,
-                        color = TextMuted,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         lineHeight = 16.sp

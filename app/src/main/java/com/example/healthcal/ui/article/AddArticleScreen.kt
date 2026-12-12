@@ -24,15 +24,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.healthcal.ui.components.HealthCalCard
+import com.example.healthcal.ui.components.HealthCalTopBar
+import com.example.healthcal.ui.components.healthCalTextFieldColors
 
-private val VioletPrimary = Color(0xFF5B16D1)
-private val LilacLight = Color(0xFFF3E8FF)
-private val TextDark = Color(0xFF1E1B2E)
-private val TextMuted = Color(0xFF716B82)
-private val InputBg = Color(0xFFF7F6FA)
-private val CardBorderColor = Color(0xFFEBE7F5)
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddArticleScreen(
     viewModel: ArticleRecipeViewModel,
@@ -49,7 +44,6 @@ fun AddArticleScreen(
     var summary by remember { mutableStateOf("") }
     var content by remember { mutableStateOf("") }
 
-    // Membuka file explorer / dokumen perangkat (termasuk file dari laptop di emulator/device)
     val filePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
@@ -88,93 +82,71 @@ fun AddArticleScreen(
     }
 
     Scaffold(
-        containerColor = Color(0xFFFAF9FD),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "Add Article",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = TextDark
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Text("←", fontSize = 24.sp, color = TextDark, fontWeight = FontWeight.Bold)
-                    }
-                },
-                actions = {
-                    Box(
-                        modifier = Modifier
-                            .padding(end = 16.dp)
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(VioletPrimary)
-                            .clickable(onClick = onProfileClick),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("👤", fontSize = 16.sp)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFFFAF9FD))
+            HealthCalTopBar(
+                title = "Tambah Artikel",
+                onNavigateBack = onNavigateBack,
+                onProfileClick = onProfileClick
             )
         },
         bottomBar = {
             Surface(
-                color = Color(0xFFFAF9FD),
-                tonalElevation = 8.dp,
-                modifier = Modifier.padding(16.dp)
+                color = MaterialTheme.colorScheme.background,
+                tonalElevation = 8.dp
             ) {
-                Button(
-                    onClick = {
-                        if (title.isBlank()) {
-                            Toast.makeText(context, "Judul artikel wajib diisi", Toast.LENGTH_SHORT).show()
-                            return@Button
-                        }
-                        if (content.isBlank()) {
-                            Toast.makeText(context, "Isi konten artikel wajib diisi", Toast.LENGTH_SHORT).show()
-                            return@Button
-                        }
-                        viewModel.publishArticle(
-                            context = context,
-                            imageUri = imageUri,
-                            title = title,
-                            category = selectedCategory,
-                            summary = summary,
-                            content = content,
-                            authorName = authorName
+                Box(modifier = Modifier.padding(16.dp)) {
+                    Button(
+                        onClick = {
+                            if (title.isBlank()) {
+                                Toast.makeText(context, "Judul artikel wajib diisi", Toast.LENGTH_SHORT).show()
+                                return@Button
+                            }
+                            if (content.isBlank()) {
+                                Toast.makeText(context, "Isi konten artikel wajib diisi", Toast.LENGTH_SHORT).show()
+                                return@Button
+                            }
+                            viewModel.publishArticle(
+                                context = context,
+                                imageUri = imageUri,
+                                title = title,
+                                category = selectedCategory,
+                                summary = summary,
+                                content = content,
+                                authorName = authorName
+                            )
+                        },
+                        enabled = !uiState.isSubmitting && title.isNotBlank() && content.isNotBlank(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(54.dp),
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
                         )
-                    },
-                    enabled = !uiState.isSubmitting && title.isNotBlank() && content.isNotBlank(),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(54.dp),
-                    shape = RoundedCornerShape(27.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = VioletPrimary,
-                        disabledContainerColor = VioletPrimary.copy(alpha = 0.5f)
-                    )
-                ) {
-                    if (uiState.isSubmitting) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                color = Color.White,
-                                strokeWidth = 2.dp
-                            )
-                            Spacer(Modifier.width(12.dp))
-                            Text(
-                                text = uiState.uploadProgressMessage ?: "Memproses...",
-                                color = Color.White,
-                                fontSize = 14.sp
-                            )
-                        }
-                    } else {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("⤒", fontSize = 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.width(8.dp))
-                            Text("Publikasikan Artikel", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    ) {
+                        if (uiState.isSubmitting) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    strokeWidth = 2.dp
+                                )
+                                Spacer(Modifier.width(12.dp))
+                                Text(
+                                    text = uiState.uploadProgressMessage ?: "Memproses...",
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    fontSize = 14.sp
+                                )
+                            }
+                        } else {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("⤒", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Publikasikan Artikel", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                            }
                         }
                     }
                 }
@@ -190,12 +162,7 @@ fun AddArticleScreen(
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             // Section 1: Foto Sampul Artikel
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                border = androidx.compose.foundation.BorderStroke(1.dp, CardBorderColor),
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            HealthCalCard(shape = RoundedCornerShape(20.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -209,20 +176,20 @@ fun AddArticleScreen(
                                 "Foto Sampul Artikel",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = TextDark
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(LilacLight)
+                                .background(MaterialTheme.colorScheme.primaryContainer)
                                 .padding(horizontal = 10.dp, vertical = 4.dp)
                         ) {
                             Text(
-                                "☁ Storage Ready",
+                                "☁ Siap Unggah",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = VioletPrimary
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                         }
                     }
@@ -234,10 +201,9 @@ fun AddArticleScreen(
                             .fillMaxWidth()
                             .height(160.dp)
                             .clip(RoundedCornerShape(18.dp))
-                            .background(Color(0xFFF6F4FD))
-                            .border(1.dp, Color(0xFFDDD6FE), RoundedCornerShape(18.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(18.dp))
                             .clickable {
-                                // Membuka file browser Android
                                 filePickerLauncher.launch("image/*")
                             },
                         contentAlignment = Alignment.Center
@@ -269,23 +235,23 @@ fun AddArticleScreen(
                                     modifier = Modifier
                                         .size(44.dp)
                                         .clip(CircleShape)
-                                        .background(LilacLight),
+                                        .background(MaterialTheme.colorScheme.primaryContainer),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text("☁", fontSize = 20.sp, color = VioletPrimary)
+                                    Text("☁", fontSize = 20.sp, color = MaterialTheme.colorScheme.primary)
                                 }
                                 Spacer(Modifier.height(8.dp))
                                 Text(
                                     "Pilih gambar dari file perangkat",
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp,
-                                    color = TextDark
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Spacer(Modifier.height(4.dp))
                                 Text(
-                                    "JPG, PNG maks 5MB • Akses file laptop/perangkat",
+                                    "JPG, PNG maks 5MB • Akses file perangkat",
                                     fontSize = 11.sp,
-                                    color = TextMuted
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
@@ -294,12 +260,7 @@ fun AddArticleScreen(
             }
 
             // Section 2: Judul Artikel
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                border = androidx.compose.foundation.BorderStroke(1.dp, CardBorderColor),
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            HealthCalCard(shape = RoundedCornerShape(20.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -307,10 +268,10 @@ fun AddArticleScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row {
-                            Text("Judul Artikel", fontWeight = FontWeight.Bold, color = TextDark)
-                            Text(" *", fontWeight = FontWeight.Bold, color = Color.Red)
+                            Text("Judul Artikel", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                            Text(" *", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
                         }
-                        Text("${title.length}/80", fontSize = 12.sp, color = TextMuted)
+                        Text("${title.length}/80", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
 
                     Spacer(Modifier.height(8.dp))
@@ -318,63 +279,58 @@ fun AddArticleScreen(
                     OutlinedTextField(
                         value = title,
                         onValueChange = { if (it.length <= 80) title = it },
-                        placeholder = { Text("Contoh: Panduan Praktis Keseimbangan Makr", color = TextMuted) },
+                        placeholder = { Text("Contoh: Panduan Praktis Keseimbangan Makro") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         shape = RoundedCornerShape(16.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            unfocusedContainerColor = InputBg,
-                            focusedContainerColor = InputBg,
-                            unfocusedBorderColor = Color.Transparent,
-                            focusedBorderColor = VioletPrimary
-                        )
+                        colors = healthCalTextFieldColors()
                     )
                 }
             }
 
             // Section 3: Kategori Utama
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                border = androidx.compose.foundation.BorderStroke(1.dp, CardBorderColor),
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            HealthCalCard(shape = RoundedCornerShape(20.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Kategori Utama", fontWeight = FontWeight.Bold, color = TextDark)
-                        Text("Pilih salah satu", fontSize = 12.sp, color = VioletPrimary, fontWeight = FontWeight.Medium)
+                        Text("Kategori Utama", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                        Text(
+                            "Pilih salah satu",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Medium
+                        )
                     }
 
                     Spacer(Modifier.height(12.dp))
 
                     val categoryList = listOf(
-                        "Nutrition" to "🍴",
-                        "Exercise" to "🏃",
-                        "Hydration" to "💧",
-                        "Health" to "🤍"
+                        Triple("Nutrition", "Nutrisi", "🍴"),
+                        Triple("Exercise", "Olahraga", "🏃"),
+                        Triple("Hydration", "Hidrasi", "💧"),
+                        Triple("Health", "Kesehatan", "🤍")
                     )
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        categoryList.take(2).forEach { (cat, icon) ->
-                            val isSelected = selectedCategory == cat
+                        categoryList.take(2).forEach { (catKey, catLabel, icon) ->
+                            val isSelected = selectedCategory == catKey
                             FilterChip(
                                 selected = isSelected,
-                                onClick = { selectedCategory = cat },
-                                label = { Text("$icon $cat") },
+                                onClick = { selectedCategory = catKey },
+                                label = { Text("$icon $catLabel") },
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(20.dp),
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = VioletPrimary,
-                                    selectedLabelColor = Color.White,
-                                    containerColor = Color(0xFFF3F2F8),
-                                    labelColor = TextDark
+                                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                    labelColor = MaterialTheme.colorScheme.onSurface
                                 )
                             )
                         }
@@ -386,19 +342,19 @@ fun AddArticleScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        categoryList.drop(2).forEach { (cat, icon) ->
-                            val isSelected = selectedCategory == cat
+                        categoryList.drop(2).forEach { (catKey, catLabel, icon) ->
+                            val isSelected = selectedCategory == catKey
                             FilterChip(
                                 selected = isSelected,
-                                onClick = { selectedCategory = cat },
-                                label = { Text("$icon $cat") },
+                                onClick = { selectedCategory = catKey },
+                                label = { Text("$icon $catLabel") },
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(20.dp),
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = VioletPrimary,
-                                    selectedLabelColor = Color.White,
-                                    containerColor = Color(0xFFF3F2F8),
-                                    labelColor = TextDark
+                                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                    labelColor = MaterialTheme.colorScheme.onSurface
                                 )
                             )
                         }
@@ -407,27 +363,22 @@ fun AddArticleScreen(
             }
 
             // Section 4: Ringkasan Singkat
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                border = androidx.compose.foundation.BorderStroke(1.dp, CardBorderColor),
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            HealthCalCard(shape = RoundedCornerShape(20.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Ringkasan Singkat", fontWeight = FontWeight.Bold, color = TextDark)
-                        Text("${summary.length}/160", fontSize = 12.sp, color = TextMuted)
+                        Text("Ringkasan Singkat", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                        Text("${summary.length}/160", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
 
                     Spacer(Modifier.height(4.dp))
                     Text(
                         "Teks pengantar singkat yang akan muncul pada kartu pratinjau feed.",
                         fontSize = 12.sp,
-                        color = TextMuted
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
                     Spacer(Modifier.height(10.dp))
@@ -438,7 +389,6 @@ fun AddArticleScreen(
                         placeholder = {
                             Text(
                                 "Jelaskan poin utama artikel dalam satu atau dua kalimat memikat...",
-                                color = TextMuted,
                                 fontSize = 13.sp
                             )
                         },
@@ -446,23 +396,13 @@ fun AddArticleScreen(
                         minLines = 3,
                         maxLines = 4,
                         shape = RoundedCornerShape(16.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            unfocusedContainerColor = InputBg,
-                            focusedContainerColor = InputBg,
-                            unfocusedBorderColor = Color.Transparent,
-                            focusedBorderColor = VioletPrimary
-                        )
+                        colors = healthCalTextFieldColors()
                     )
                 }
             }
 
             // Section 5: Isi Konten Artikel
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                border = androidx.compose.foundation.BorderStroke(1.dp, CardBorderColor),
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            HealthCalCard(shape = RoundedCornerShape(20.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -470,10 +410,10 @@ fun AddArticleScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row {
-                            Text("Isi Konten Artikel", fontWeight = FontWeight.Bold, color = TextDark)
-                            Text(" *", fontWeight = FontWeight.Bold, color = Color.Red)
+                            Text("Isi Konten Artikel", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                            Text(" *", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
                         }
-                        Text("$wordCount kata", fontSize = 12.sp, color = TextMuted)
+                        Text("$wordCount kata", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
 
                     Spacer(Modifier.height(10.dp))
@@ -484,19 +424,13 @@ fun AddArticleScreen(
                         placeholder = {
                             Text(
                                 "Mulai tuliskan paragraf pembuka, argumen nutrisi berbasis bukti, atau panduan langkah demi langkah di sini...",
-                                color = TextMuted,
                                 fontSize = 13.sp
                             )
                         },
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 6,
                         shape = RoundedCornerShape(16.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            unfocusedContainerColor = InputBg,
-                            focusedContainerColor = InputBg,
-                            unfocusedBorderColor = Color.Transparent,
-                            focusedBorderColor = VioletPrimary
-                        )
+                        colors = healthCalTextFieldColors()
                     )
                 }
             }

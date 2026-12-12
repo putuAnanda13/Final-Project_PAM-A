@@ -25,6 +25,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.healthcal.data.model.WorkoutLog
+import com.example.healthcal.ui.components.AppTabHeader
+import com.example.healthcal.ui.components.healthCalTextFieldColors
 
 private data class PopularWorkoutPreset(
     val title: String,
@@ -42,7 +44,8 @@ private val popularWorkouts = listOf(
 
 @Composable
 fun WorkoutTrackerScreen(
-    viewModel: WorkoutViewModel = viewModel()
+    viewModel: WorkoutViewModel = viewModel(),
+    onProfileClick: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showFormSheet by remember { mutableStateOf(false) }
@@ -71,34 +74,20 @@ fun WorkoutTrackerScreen(
         ) {
             // 1. Header Judul Halaman
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(
-                            text = "Pelacak Olahraga",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
+                AppTabHeader(
+                    title = "Pelacak Olahraga",
+                    subtitle = "Aktivitas & Pembakaran Kalori",
+                    onProfileClick = onProfileClick,
+                    trailingAction = {
+                        TextButton(onClick = { viewModel.refresh() }) {
+                            Text(
+                                text = "Segarkan",
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.SemiBold
                             )
-                        )
-                        Text(
-                            text = "Aktivitas & Pembakaran Kalori",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        }
                     }
-
-                    TextButton(onClick = { viewModel.refresh() }) {
-                        Text(
-                            text = "Segarkan",
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
+                )
             }
             // Pesan Error jika ada
             if (uiState.error != null) {
@@ -535,6 +524,7 @@ private fun SetWorkoutTargetDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
         title = {
             Text(
                 text = "Preferensi Target Olahraga",
@@ -556,7 +546,8 @@ private fun SetWorkoutTargetDialog(
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(14.dp),
+                    colors = healthCalTextFieldColors()
                 )
                 OutlinedTextField(
                     value = durationInput,
@@ -566,7 +557,8 @@ private fun SetWorkoutTargetDialog(
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(14.dp),
+                    colors = healthCalTextFieldColors()
                 )
             }
         },
@@ -577,7 +569,10 @@ private fun SetWorkoutTargetDialog(
                     val dur = durationInput.toIntOrNull() ?: 0
                     onSave(cal, dur)
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
             ) {
                 Text("Simpan Target")
             }
@@ -907,7 +902,8 @@ private fun AddEditWorkoutBottomSheet(
                 placeholder = { Text("Misal: Lari Pagi, Gym, Bersepeda") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp)
+                shape = RoundedCornerShape(14.dp),
+                colors = healthCalTextFieldColors()
             )
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -929,7 +925,7 @@ private fun AddEditWorkoutBottomSheet(
                             modifier = Modifier.weight(1f),
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                selectedLabelColor = Color.White
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary
                             )
                         )
                     }
@@ -948,7 +944,8 @@ private fun AddEditWorkoutBottomSheet(
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(14.dp),
+                    colors = healthCalTextFieldColors()
                 )
 
                 OutlinedTextField(
@@ -959,7 +956,8 @@ private fun AddEditWorkoutBottomSheet(
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(14.dp),
+                    colors = healthCalTextFieldColors()
                 )
             }
 
@@ -970,7 +968,8 @@ private fun AddEditWorkoutBottomSheet(
                 placeholder = { Text("Misal: 3.8 km, 4 set dumbbell") },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
-                maxLines = 2
+                maxLines = 2,
+                colors = healthCalTextFieldColors()
             )
 
             if (validationError != null) {
@@ -1001,13 +1000,14 @@ private fun AddEditWorkoutBottomSheet(
                     .height(52.dp),
                 shape = RoundedCornerShape(50),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
                 )
             ) {
                 if (isSaving) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(20.dp),
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onPrimary,
                         strokeWidth = 2.dp
                     )
                 } else {

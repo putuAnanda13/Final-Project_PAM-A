@@ -4,6 +4,7 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -26,21 +27,16 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.healthcal.ui.components.HealthCalCard
+import com.example.healthcal.ui.components.HealthCalTopBar
+import com.example.healthcal.ui.components.healthCalTextFieldColors
 
-private val VioletPrimary = Color(0xFF5B16D1)
-private val LilacLight = Color(0xFFF3E8FF)
-private val TextDark = Color(0xFF1E1B2E)
-private val TextMuted = Color(0xFF716B82)
-private val InputBg = Color(0xFFF7F6FA)
-private val CardBorderColor = Color(0xFFEBE7F5)
-private val SoftPurpleBg = Color(0xFFF7F5FE)
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditProfileScreen(
     viewModel: ProfileViewModel,
     userEmail: String? = null,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onProfileClick: () -> Unit = onNavigateBack
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
@@ -56,10 +52,10 @@ fun EditProfileScreen(
         mutableStateOf(initialProfile.tanggalLahir ?: "1996-05-14")
     }
     var tinggiBadanStr by remember(initialProfile.tinggiBadan) {
-        mutableStateOf(initialProfile.tinggiBadan?.toInt()?.toString() ?: "175")
+        mutableStateOf(initialProfile.tinggiBadan?.toInt()?.toString() ?: "")
     }
     var beratBadanStr by remember(initialProfile.beratBadan) {
-        mutableStateOf(initialProfile.beratBadan?.let { "%.1f".format(it) } ?: "68.5")
+        mutableStateOf(initialProfile.beratBadan?.let { "%.1f".format(it) } ?: "")
     }
     var targetKalori by remember(initialProfile.targetKalori) {
         mutableFloatStateOf((initialProfile.targetKalori ?: 2000).toFloat())
@@ -114,38 +110,15 @@ fun EditProfileScreen(
 
     val displayEmail = initialProfile.email?.takeIf { it.isNotBlank() }
         ?: userEmail
-        ?: "alex.morgan@example.com"
+        ?: "email@example.com"
 
     Scaffold(
-        containerColor = Color(0xFFFAF9FD),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "Edit Profile",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = TextDark
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Text("←", fontSize = 24.sp, color = TextDark, fontWeight = FontWeight.Bold)
-                    }
-                },
-                actions = {
-                    Box(
-                        modifier = Modifier
-                            .padding(end = 16.dp)
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(VioletPrimary),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("👤", fontSize = 16.sp)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFFFAF9FD))
+            HealthCalTopBar(
+                title = "Edit Profil",
+                onNavigateBack = onNavigateBack,
+                onProfileClick = onProfileClick
             )
         }
     ) { padding ->
@@ -158,12 +131,7 @@ fun EditProfileScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Avatar Card
-            Card(
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                border = androidx.compose.foundation.BorderStroke(1.dp, CardBorderColor),
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            HealthCalCard(shape = RoundedCornerShape(24.dp)) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -178,8 +146,8 @@ fun EditProfileScreen(
                             modifier = Modifier
                                 .size(88.dp)
                                 .clip(CircleShape)
-                                .border(3.dp, Color(0xFF8B5CF6), CircleShape)
-                                .background(LilacLight),
+                                .border(3.dp, MaterialTheme.colorScheme.primary, CircleShape)
+                                .background(MaterialTheme.colorScheme.primaryContainer),
                             contentAlignment = Alignment.Center
                         ) {
                             if (newAvatarUri != null) {
@@ -207,7 +175,7 @@ fun EditProfileScreen(
                                 .align(Alignment.BottomEnd)
                                 .size(28.dp)
                                 .clip(CircleShape)
-                                .background(VioletPrimary)
+                                .background(MaterialTheme.colorScheme.primary)
                                 .clickable { photoPickerLauncher.launch("image/*") },
                             contentAlignment = Alignment.Center
                         ) {
@@ -218,10 +186,10 @@ fun EditProfileScreen(
                     Spacer(Modifier.height(10.dp))
 
                     Text(
-                        text = nama.ifBlank { "Alex Morgan" },
+                        text = nama.ifBlank { "Pengguna" },
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
-                        color = TextDark
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     Spacer(Modifier.height(2.dp))
@@ -229,7 +197,7 @@ fun EditProfileScreen(
                     Text(
                         text = "JPG atau PNG, maks 5MB",
                         fontSize = 12.sp,
-                        color = TextMuted
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
                     Spacer(Modifier.height(12.dp))
@@ -237,37 +205,47 @@ fun EditProfileScreen(
                     Surface(
                         onClick = { photoPickerLauncher.launch("image/*") },
                         shape = RoundedCornerShape(20.dp),
-                        color = SoftPurpleBg,
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE9D5FF))
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                         ) {
-                            Text("✎", color = VioletPrimary, fontSize = 13.sp)
+                            Text("✎", color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
                             Spacer(Modifier.width(6.dp))
-                            Text("Ubah Foto", color = VioletPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                "Ubah Foto",
+                                color = MaterialTheme.colorScheme.primary,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
                         }
                     }
                 }
             }
 
             // Section 1: Data Pribadi
-            Card(
-                shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                border = androidx.compose.foundation.BorderStroke(1.dp, CardBorderColor),
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            HealthCalCard(shape = RoundedCornerShape(22.dp)) {
                 Column(
                     modifier = Modifier.padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Text("Data Pribadi", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                    Text(
+                        "Data Pribadi",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
 
                     // Nama Lengkap
                     Column {
-                        Text("Nama Lengkap", fontSize = 12.sp, color = TextMuted, fontWeight = FontWeight.Medium)
+                        Text(
+                            "Nama Lengkap",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.Medium
+                        )
                         Spacer(Modifier.height(6.dp))
                         OutlinedTextField(
                             value = nama,
@@ -277,12 +255,7 @@ fun EditProfileScreen(
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
                             shape = RoundedCornerShape(16.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                unfocusedContainerColor = InputBg,
-                                focusedContainerColor = InputBg,
-                                unfocusedBorderColor = Color.Transparent,
-                                focusedBorderColor = VioletPrimary
-                            )
+                            colors = healthCalTextFieldColors()
                         )
                     }
 
@@ -293,8 +266,13 @@ fun EditProfileScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Email Akun", fontSize = 12.sp, color = TextMuted, fontWeight = FontWeight.Medium)
-                            Text("🔒 Terkunci", fontSize = 11.sp, color = TextMuted)
+                            Text(
+                                "Email Akun",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text("🔒 Terkunci", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Spacer(Modifier.height(6.dp))
                         OutlinedTextField(
@@ -302,28 +280,40 @@ fun EditProfileScreen(
                             onValueChange = {},
                             enabled = false,
                             leadingIcon = { Text("✉", fontSize = 16.sp, modifier = Modifier.padding(start = 4.dp)) },
-                            trailingIcon = { Text("✓", fontSize = 16.sp, color = Color(0xFF10B981), modifier = Modifier.padding(end = 4.dp)) },
+                            trailingIcon = {
+                                Text(
+                                    "✓",
+                                    fontSize = 16.sp,
+                                    color = MaterialTheme.colorScheme.tertiary,
+                                    modifier = Modifier.padding(end = 4.dp)
+                                )
+                            },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
                             shape = RoundedCornerShape(16.dp),
                             colors = OutlinedTextFieldDefaults.colors(
-                                disabledContainerColor = InputBg,
-                                disabledBorderColor = Color.Transparent,
-                                disabledTextColor = TextDark.copy(alpha = 0.8f)
+                                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                disabledBorderColor = MaterialTheme.colorScheme.outline,
+                                disabledTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
                             )
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = "ⓘ Email terikat akun Supabase Auth dan tidak dapat diubah di sini.",
                             fontSize = 11.sp,
-                            color = TextMuted,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             lineHeight = 15.sp
                         )
                     }
 
                     // Jenis Kelamin
                     Column {
-                        Text("Jenis Kelamin", fontSize = 12.sp, color = TextMuted, fontWeight = FontWeight.Medium)
+                        Text(
+                            "Jenis Kelamin",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.Medium
+                        )
                         Spacer(Modifier.height(8.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -333,7 +323,7 @@ fun EditProfileScreen(
                             Surface(
                                 onClick = { jenisKelamin = "Laki-laki" },
                                 shape = RoundedCornerShape(20.dp),
-                                color = if (isMale) VioletPrimary else Color(0xFFF3F2F8),
+                                color = if (isMale) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,
                                 modifier = Modifier.weight(1f).height(46.dp)
                             ) {
                                 Row(
@@ -341,9 +331,19 @@ fun EditProfileScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.Center
                                 ) {
-                                    Text("♂", fontSize = 16.sp, color = if (isMale) Color.White else TextDark, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        "♂",
+                                        fontSize = 16.sp,
+                                        color = if (isMale) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                        fontWeight = FontWeight.Bold
+                                    )
                                     Spacer(Modifier.width(6.dp))
-                                    Text("Laki-laki", fontSize = 14.sp, color = if (isMale) Color.White else TextDark, fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        "Laki-laki",
+                                        fontSize = 14.sp,
+                                        color = if (isMale) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
                                 }
                             }
 
@@ -351,7 +351,7 @@ fun EditProfileScreen(
                             Surface(
                                 onClick = { jenisKelamin = "Perempuan" },
                                 shape = RoundedCornerShape(20.dp),
-                                color = if (isFemale) VioletPrimary else Color(0xFFF3F2F8),
+                                color = if (isFemale) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,
                                 modifier = Modifier.weight(1f).height(46.dp)
                             ) {
                                 Row(
@@ -359,9 +359,19 @@ fun EditProfileScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.Center
                                 ) {
-                                    Text("♀", fontSize = 16.sp, color = if (isFemale) Color.White else TextDark, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        "♀",
+                                        fontSize = 16.sp,
+                                        color = if (isFemale) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                        fontWeight = FontWeight.Bold
+                                    )
                                     Spacer(Modifier.width(6.dp))
-                                    Text("Perempuan", fontSize = 14.sp, color = if (isFemale) Color.White else TextDark, fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        "Perempuan",
+                                        fontSize = 14.sp,
+                                        color = if (isFemale) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
                                 }
                             }
                         }
@@ -369,7 +379,12 @@ fun EditProfileScreen(
 
                     // Tanggal Lahir
                     Column {
-                        Text("Tanggal Lahir", fontSize = 12.sp, color = TextMuted, fontWeight = FontWeight.Medium)
+                        Text(
+                            "Tanggal Lahir",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.Medium
+                        )
                         Spacer(Modifier.height(6.dp))
                         OutlinedTextField(
                             value = tanggalLahir,
@@ -379,29 +394,24 @@ fun EditProfileScreen(
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
                             shape = RoundedCornerShape(16.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                unfocusedContainerColor = InputBg,
-                                focusedContainerColor = InputBg,
-                                unfocusedBorderColor = Color.Transparent,
-                                focusedBorderColor = VioletPrimary
-                            )
+                            colors = healthCalTextFieldColors()
                         )
                     }
                 }
             }
 
             // Section 2: Metrik Fisik
-            Card(
-                shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                border = androidx.compose.foundation.BorderStroke(1.dp, CardBorderColor),
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            HealthCalCard(shape = RoundedCornerShape(22.dp)) {
                 Column(
                     modifier = Modifier.padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Text("Metrik Fisik", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                    Text(
+                        "Metrik Fisik",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -409,43 +419,59 @@ fun EditProfileScreen(
                     ) {
                         // Tinggi Badan
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Tinggi Badan", fontSize = 12.sp, color = TextMuted, fontWeight = FontWeight.Medium)
+                            Text(
+                                "Tinggi Badan",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = FontWeight.Medium
+                            )
                             Spacer(Modifier.height(6.dp))
                             OutlinedTextField(
                                 value = tinggiBadanStr,
                                 onValueChange = { tinggiBadanStr = it },
-                                trailingIcon = { Text("cm", fontSize = 12.sp, color = TextMuted, modifier = Modifier.padding(end = 8.dp)) },
+                                placeholder = { Text("170") },
+                                trailingIcon = {
+                                    Text(
+                                        "cm",
+                                        fontSize = 12.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(end = 8.dp)
+                                    )
+                                },
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 shape = RoundedCornerShape(16.dp),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    unfocusedContainerColor = InputBg,
-                                    focusedContainerColor = InputBg,
-                                    unfocusedBorderColor = Color.Transparent,
-                                    focusedBorderColor = VioletPrimary
-                                )
+                                colors = healthCalTextFieldColors()
                             )
                         }
 
                         // Berat Badan
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Berat Badan", fontSize = 12.sp, color = TextMuted, fontWeight = FontWeight.Medium)
+                            Text(
+                                "Berat Badan",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = FontWeight.Medium
+                            )
                             Spacer(Modifier.height(6.dp))
                             OutlinedTextField(
                                 value = beratBadanStr,
                                 onValueChange = { beratBadanStr = it },
-                                trailingIcon = { Text("kg", fontSize = 12.sp, color = TextMuted, modifier = Modifier.padding(end = 8.dp)) },
+                                placeholder = { Text("65.0") },
+                                trailingIcon = {
+                                    Text(
+                                        "kg",
+                                        fontSize = 12.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(end = 8.dp)
+                                    )
+                                },
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 shape = RoundedCornerShape(16.dp),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    unfocusedContainerColor = InputBg,
-                                    focusedContainerColor = InputBg,
-                                    unfocusedBorderColor = Color.Transparent,
-                                    focusedBorderColor = VioletPrimary
-                                )
+                                colors = healthCalTextFieldColors()
                             )
                         }
                     }
@@ -453,7 +479,7 @@ fun EditProfileScreen(
                     // BMI Terhitung Box
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = SoftPurpleBg,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -468,19 +494,24 @@ fun EditProfileScreen(
                                     modifier = Modifier
                                         .size(36.dp)
                                         .clip(CircleShape)
-                                        .background(LilacLight),
+                                        .background(MaterialTheme.colorScheme.primaryContainer),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text("✚", fontSize = 16.sp, color = VioletPrimary, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        "✚",
+                                        fontSize = 16.sp,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontWeight = FontWeight.Bold
+                                    )
                                 }
                                 Spacer(Modifier.width(12.dp))
                                 Column {
-                                    Text("BMI Terhitung", fontSize = 11.sp, color = TextMuted)
+                                    Text("BMI Terhitung", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     Text(
                                         text = calculatedBmi?.let { "%.1f kg/m²".format(it) } ?: "— kg/m²",
                                         fontSize = 15.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = TextDark
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
                                 }
                             }
@@ -488,13 +519,13 @@ fun EditProfileScreen(
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(Color(0xFFEDE9FE))
+                                    .background(MaterialTheme.colorScheme.secondaryContainer)
                                     .padding(horizontal = 10.dp, vertical = 4.dp)
                             ) {
                                 Text(
                                     text = "• $bmiCategory",
                                     fontSize = 11.sp,
-                                    color = VioletPrimary,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
@@ -504,17 +535,17 @@ fun EditProfileScreen(
             }
 
             // Section 3: Target & Aktivitas
-            Card(
-                shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                border = androidx.compose.foundation.BorderStroke(1.dp, CardBorderColor),
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            HealthCalCard(shape = RoundedCornerShape(22.dp)) {
                 Column(
                     modifier = Modifier.padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Text("Target & Aktivitas", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                    Text(
+                        "Target & Aktivitas",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
 
                     // Target Kalori Harian
                     Row(
@@ -522,18 +553,23 @@ fun EditProfileScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Target Kalori Harian", fontSize = 13.sp, color = TextMuted, fontWeight = FontWeight.Medium)
+                        Text(
+                            "Target Kalori Harian",
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.Medium
+                        )
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(LilacLight)
+                                .background(MaterialTheme.colorScheme.primaryContainer)
                                 .padding(horizontal = 10.dp, vertical = 4.dp)
                         ) {
                             Text(
-                                text = "${targetKalori.toInt()} kcal",
+                                text = "${targetKalori.toInt()} kkal",
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = VioletPrimary
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                         }
                     }
@@ -546,24 +582,34 @@ fun EditProfileScreen(
                             valueRange = 1200f..3800f,
                             steps = 25,
                             colors = SliderDefaults.colors(
-                                thumbColor = VioletPrimary,
-                                activeTrackColor = VioletPrimary,
-                                inactiveTrackColor = LilacLight
+                                thumbColor = MaterialTheme.colorScheme.primary,
+                                activeTrackColor = MaterialTheme.colorScheme.primary,
+                                inactiveTrackColor = MaterialTheme.colorScheme.primaryContainer
                             )
                         )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text("1,200 kcal", fontSize = 11.sp, color = TextMuted)
-                            Text("2,000 (Rekomendasi)", fontSize = 11.sp, color = VioletPrimary, fontWeight = FontWeight.Bold)
-                            Text("3,800 kcal", fontSize = 11.sp, color = TextMuted)
+                            Text("1.200 kkal", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                "2.000 (Rekomendasi)",
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text("3.800 kkal", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
 
                     Spacer(Modifier.height(4.dp))
 
-                    Text("Tingkat Aktivitas Harian", fontSize = 13.sp, color = TextMuted, fontWeight = FontWeight.Medium)
+                    Text(
+                        "Tingkat Aktivitas Harian",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.Medium
+                    )
 
                     // 4 Aktivitas Cards
                     val activityOptions = listOf(
@@ -578,10 +624,10 @@ fun EditProfileScreen(
                         Surface(
                             onClick = { selectedActivity = title },
                             shape = RoundedCornerShape(18.dp),
-                            color = if (isSelected) Color(0xFFF5F3FF) else Color.White,
-                            border = androidx.compose.foundation.BorderStroke(
+                            color = if (isSelected) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(
                                 1.5.dp,
-                                if (isSelected) VioletPrimary else CardBorderColor
+                                if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
                             ),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -593,7 +639,10 @@ fun EditProfileScreen(
                                     modifier = Modifier
                                         .size(36.dp)
                                         .clip(CircleShape)
-                                        .background(if (isSelected) LilacLight else InputBg),
+                                        .background(
+                                            if (isSelected) MaterialTheme.colorScheme.primaryContainer
+                                            else MaterialTheme.colorScheme.surfaceContainer
+                                        ),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(icon, fontSize = 16.sp)
@@ -603,33 +652,58 @@ fun EditProfileScreen(
 
                                 Column(modifier = Modifier.weight(1f)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                                        Text(
+                                            title,
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
                                         if (title == "Aktivitas Sedang") {
                                             Spacer(Modifier.width(6.dp))
                                             Box(
                                                 modifier = Modifier
                                                     .clip(RoundedCornerShape(8.dp))
-                                                    .background(VioletPrimary)
+                                                    .background(MaterialTheme.colorScheme.primary)
                                                     .padding(horizontal = 6.dp, vertical = 2.dp)
                                             ) {
-                                                Text("Aktif", fontSize = 9.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                                                Text(
+                                                    "Aktif",
+                                                    fontSize = 9.sp,
+                                                    color = MaterialTheme.colorScheme.onPrimary,
+                                                    fontWeight = FontWeight.Bold
+                                                )
                                             }
                                         }
                                     }
                                     Spacer(Modifier.height(2.dp))
-                                    Text(desc, fontSize = 11.sp, color = TextMuted, lineHeight = 15.sp)
+                                    Text(
+                                        desc,
+                                        fontSize = 11.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        lineHeight = 15.sp
+                                    )
                                 }
 
                                 Box(
                                     modifier = Modifier
                                         .size(22.dp)
                                         .clip(CircleShape)
-                                        .border(2.dp, if (isSelected) VioletPrimary else TextMuted.copy(alpha = 0.5f), CircleShape)
-                                        .background(if (isSelected) VioletPrimary else Color.Transparent),
+                                        .border(
+                                            2.dp,
+                                            if (isSelected) MaterialTheme.colorScheme.primary
+                                            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                                            CircleShape
+                                        )
+                                        .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     if (isSelected) {
-                                        Text("✓", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                        Text(
+                                            "✓",
+                                            color = MaterialTheme.colorScheme.onPrimary,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
                                     }
                                 }
                             }
@@ -657,16 +731,26 @@ fun EditProfileScreen(
                         )
                     },
                     enabled = !uiState.isSaving,
-                    shape = RoundedCornerShape(22.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = VioletPrimary),
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp)
                 ) {
                     if (uiState.isSaving) {
-                        CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            strokeWidth = 2.dp
+                        )
                         Spacer(Modifier.width(8.dp))
-                        Text(if (uiState.isUploadingAvatar) "Mengunggah avatar..." else "Menyimpan...", color = Color.White)
+                        Text(
+                            if (uiState.isUploadingAvatar) "Mengunggah avatar..." else "Menyimpan...",
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
                     } else {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("💾", fontSize = 16.sp)
@@ -678,14 +762,20 @@ fun EditProfileScreen(
 
                 Surface(
                     onClick = onNavigateBack,
-                    shape = RoundedCornerShape(22.dp),
-                    color = SoftPurpleBg,
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp)
                 ) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("Batal", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = VioletPrimary)
+                        Text(
+                            "Batal",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
                     }
                 }
             }

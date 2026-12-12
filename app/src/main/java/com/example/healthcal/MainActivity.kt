@@ -27,8 +27,8 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             HealthCalTheme {
-                MaterialTheme {
-                    Surface { AppRoot() }
+                Surface(color = MaterialTheme.colorScheme.background) {
+                    AppRoot()
                 }
             }
         }

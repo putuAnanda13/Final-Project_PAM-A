@@ -1,7 +1,6 @@
 package com.example.healthcal.ui.water
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,23 +14,20 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.healthcal.data.model.DrinkLog
-
-private val Page = Color(0xFFFAF9FC)
-private val Violet = Color(0xFF7C3AED)
-private val Lilac = Color(0xFFF3E8FF)
-private val Ink = Color(0xFF1F1B2D)
-private val Muted = Color(0xFF8A8496)
+import com.example.healthcal.ui.components.AppTabHeader
+import com.example.healthcal.ui.components.HealthCalCard
+import com.example.healthcal.ui.components.SectionTitleRow
+import com.example.healthcal.ui.components.healthCalTextFieldColors
 
 @Composable
 fun WaterTrackerScreen(
     viewModel: WaterTrackerViewModel,
-    onSignOut: () -> Unit,
+    onProfileClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -46,43 +42,32 @@ fun WaterTrackerScreen(
         }
     }
 
-    Box(modifier = modifier.fillMaxSize().background(Page)) {
+    Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column {
-                        Text("Catatan minuman", style = MaterialTheme.typography.headlineSmall, color = Ink, fontWeight = FontWeight.Bold)
-                        Text("Catat dan pantau hidrasimu", color = Muted, style = MaterialTheme.typography.bodyMedium)
-                    }
-                    TextButton(onClick = onSignOut) { Text("Keluar", color = Violet) }
-                }
+                AppTabHeader(
+                    title = "Catatan minuman",
+                    subtitle = "Catat dan pantau hidrasimu",
+                    onProfileClick = onProfileClick
+                )
             }
 
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("Minuman hari ini", style = MaterialTheme.typography.titleLarge, color = Ink, fontWeight = FontWeight.SemiBold)
-                    TextButton(onClick = { viewModel.clearFeedback(); showAddDialog = true }) {
-                        Text("Tambah", color = Violet)
-                    }
-                }
+                SectionTitleRow(
+                    title = "Minuman hari ini",
+                    actionLabel = "Tambah",
+                    onActionClick = { viewModel.clearFeedback(); showAddDialog = true }
+                )
             }
 
             when {
                 state.loading -> item {
                     Box(Modifier.fillMaxWidth().padding(28.dp), Alignment.Center) {
-                        CircularProgressIndicator(color = Violet)
+                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                     }
                 }
                 state.error != null -> item {
@@ -111,7 +96,7 @@ fun WaterTrackerScreen(
 
         FloatingActionButton(
             onClick = { viewModel.clearFeedback(); showAddDialog = true },
-            containerColor = Violet,
+            containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
             shape = RoundedCornerShape(20.dp),
             modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp)
@@ -147,22 +132,23 @@ fun WaterTrackerScreen(
 
 @Composable
 private fun EmptyDrinkCard(onAdd: () -> Unit) {
-    Card(
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        modifier = Modifier.fillMaxWidth()
-    ) {
+    HealthCalCard(shape = RoundedCornerShape(22.dp)) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Box(Modifier.size(52.dp).background(Lilac, CircleShape), Alignment.Center) {
+            Box(
+                Modifier
+                    .size(52.dp)
+                    .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                Alignment.Center
+            ) {
                 Text("💧", style = MaterialTheme.typography.titleLarge)
             }
             Spacer(Modifier.height(12.dp))
-            Text("Belum ada minuman", color = Ink, fontWeight = FontWeight.SemiBold)
-            Text("Mulai catat hidrasimu hari ini", color = Muted, style = MaterialTheme.typography.bodySmall)
-            TextButton(onClick = onAdd) { Text("Tambah minuman", color = Violet) }
+            Text("Belum ada minuman", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+            Text("Mulai catat hidrasimu hari ini", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = onAdd) { Text("Tambah minuman", color = MaterialTheme.colorScheme.primary) }
         }
     }
 }
@@ -173,11 +159,7 @@ private fun DrinkRow(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
-    Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        modifier = Modifier.fillMaxWidth().clickable { onEdit() }
-    ) {
+    HealthCalCard(shape = RoundedCornerShape(18.dp), onClick = onEdit) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -185,18 +167,18 @@ private fun DrinkRow(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(drink.namaMinuman, color = Ink, fontWeight = FontWeight.SemiBold)
+                    Text(drink.namaMinuman, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                     val jam = drink.waktuKonsumsi?.substringAfter("T")?.take(5) ?: ""
                     val subtitle = listOfNotNull(
                         drink.kategori,
                         jam.takeIf { it.isNotBlank() }
                     ).joinToString("  ·  ")
-                    Text(subtitle, color = Muted, style = MaterialTheme.typography.bodySmall)
+                    Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     if (drink.kalori > 0) {
-                        Text("${drink.kalori.toInt()} kkal", color = Violet, style = MaterialTheme.typography.labelSmall)
+                        Text("${drink.kalori.toInt()} kkal", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
                     }
                 }
-                Text("${drink.volume.toInt()} ml", color = Violet, fontWeight = FontWeight.Bold)
+                Text("${drink.volume.toInt()} ml", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(6.dp))
             Row(
@@ -209,7 +191,7 @@ private fun DrinkRow(
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
                     modifier = Modifier.height(32.dp)
                 ) {
-                    Text("Edit", color = Violet, style = MaterialTheme.typography.labelMedium)
+                    Text("Edit", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
                 }
                 TextButton(
                     onClick = onDelete,
@@ -253,7 +235,7 @@ private fun DrinkFormDialog(
         title = {
             Text(
                 if (isEdit) "Edit minuman" else "Tambah minuman",
-                color = Ink,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold
             )
         },
@@ -263,7 +245,7 @@ private fun DrinkFormDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 DrinkField("Nama minuman", name, onChange = { name = it })
-                Text("Kategori", color = Muted, style = MaterialTheme.typography.labelMedium)
+                Text("Kategori", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("Air putih", "Jus", "Susu", "Kopi", "Lainnya").forEach { option ->
                         FilterChip(
@@ -272,7 +254,11 @@ private fun DrinkFormDialog(
                                 category = option
                                 if (option == "Air putih" && name.isBlank()) name = "Air Putih"
                             },
-                            label = { Text(option, maxLines = 1) }
+                            label = { Text(option, maxLines = 1) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+                            )
                         )
                     }
                 }
@@ -286,17 +272,23 @@ private fun DrinkFormDialog(
         confirmButton = {
             Button(
                 onClick = { onSave(name.trim(), category, volumeValue ?: 0.0, caloriesValue) },
-                enabled = !saving && name.isNotBlank() && volumeValue != null && volumeValue > 0
+                enabled = !saving && name.isNotBlank() && volumeValue != null && volumeValue > 0,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
             ) {
                 if (saving) {
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
                 } else {
                     Text(if (isEdit) "Perbarui" else "Simpan")
                 }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !saving) { Text("Batal") }
+            TextButton(onClick = onDismiss, enabled = !saving) {
+                Text("Batal", color = MaterialTheme.colorScheme.primary)
+            }
         },
         shape = RoundedCornerShape(28.dp),
         containerColor = MaterialTheme.colorScheme.surface
@@ -318,6 +310,7 @@ private fun DrinkField(
         label = { Text(label) },
         singleLine = true,
         shape = RoundedCornerShape(16.dp),
+        colors = healthCalTextFieldColors(),
         keyboardOptions = KeyboardOptions(keyboardType = if (numeric) KeyboardType.Decimal else KeyboardType.Text)
     )
 }

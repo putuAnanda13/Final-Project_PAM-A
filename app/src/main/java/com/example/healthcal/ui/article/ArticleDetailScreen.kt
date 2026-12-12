@@ -1,10 +1,8 @@
 package com.example.healthcal.ui.article
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -19,15 +17,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.healthcal.data.model.Article
+import com.example.healthcal.ui.components.HealthCalTopBar
 import java.text.SimpleDateFormat
 import java.util.Locale
 
-private val VioletPrimary = Color(0xFF5B16D1)
-private val LilacLight = Color(0xFFF3E8FF)
-private val TextDark = Color(0xFF1E1B2E)
-private val TextMuted = Color(0xFF716B82)
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ArticleDetailScreen(
     article: Article,
@@ -40,36 +33,12 @@ fun ArticleDetailScreen(
     }
 
     Scaffold(
-        containerColor = Color(0xFFFAF9FD),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "Article Detail",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = TextDark
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Text("←", fontSize = 24.sp, color = TextDark, fontWeight = FontWeight.Bold)
-                    }
-                },
-                actions = {
-                    Box(
-                        modifier = Modifier
-                            .padding(end = 16.dp)
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(VioletPrimary)
-                            .clickable(onClick = onProfileClick),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("👤", fontSize = 16.sp)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFFFAF9FD))
+            HealthCalTopBar(
+                title = "Detail Artikel",
+                onNavigateBack = onNavigateBack,
+                onProfileClick = onProfileClick
             )
         }
     ) { padding ->
@@ -87,7 +56,7 @@ fun ArticleDetailScreen(
                     .fillMaxWidth()
                     .height(210.dp)
                     .clip(RoundedCornerShape(20.dp))
-                    .background(Color(0xFFEDE9FE))
+                    .background(MaterialTheme.colorScheme.secondaryContainer)
             ) {
                 if (!article.imageUrl.isNullOrBlank()) {
                     AsyncImage(
@@ -96,6 +65,12 @@ fun ArticleDetailScreen(
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
                     )
+                    // Subtle scrim for readable overlay text
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.25f))
+                    )
                 }
 
                 // Overlay Kategori (kiri atas)
@@ -103,13 +78,13 @@ fun ArticleDetailScreen(
                     modifier = Modifier
                         .padding(14.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(LilacLight.copy(alpha = 0.95f))
+                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.95f))
                         .padding(horizontal = 10.dp, vertical = 4.dp)
                         .align(Alignment.TopStart)
                 ) {
                     Text(
                         text = "• ${article.kategori}",
-                        color = VioletPrimary,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -123,7 +98,7 @@ fun ArticleDetailScreen(
                 ) {
                     Text(
                         text = displayDate,
-                        color = Color.White,
+                        color = if (!article.imageUrl.isNullOrBlank()) Color.White else MaterialTheme.colorScheme.onSecondaryContainer,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium
                     )
@@ -135,15 +110,23 @@ fun ArticleDetailScreen(
                 text = article.judul,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
-                color = TextDark,
+                color = MaterialTheme.colorScheme.onBackground,
                 lineHeight = 30.sp
             )
+
+            if (!article.authorName.isNullOrBlank()) {
+                Text(
+                    text = "Ditulis oleh ${article.authorName}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
 
             // Isi Konten Artikel
             Text(
                 text = article.konten,
                 style = MaterialTheme.typography.bodyMedium,
-                color = TextDark.copy(alpha = 0.85f),
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.88f),
                 lineHeight = 22.sp
             )
 
@@ -153,13 +136,13 @@ fun ArticleDetailScreen(
 }
 
 private fun formatArticleDate(rawDate: String?): String {
-    if (rawDate.isNullOrBlank()) return "Oct 22, 2024"
+    if (rawDate.isNullOrBlank()) return "Hari ini"
     return try {
         val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         val date = parser.parse(rawDate.take(10))
-        val formatter = SimpleDateFormat("MMM dd, yyyy", Locale.US)
+        val formatter = SimpleDateFormat("dd MMM yyyy", Locale("id", "ID"))
         date?.let { formatter.format(it) } ?: rawDate.take(10)
     } catch (_: Exception) {
-        "Oct 22, 2024"
+        rawDate.take(10)
     }
 }

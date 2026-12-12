@@ -30,19 +30,17 @@ import com.example.healthcal.ui.article.AddArticleScreen
 import com.example.healthcal.ui.article.ArticleDetailScreen
 import com.example.healthcal.ui.article.ArticleListScreen
 import com.example.healthcal.ui.article.ArticleRecipeViewModel
+import com.example.healthcal.ui.components.AppTabHeader
+import com.example.healthcal.ui.components.HealthCalCard
+import com.example.healthcal.ui.components.SectionTitleRow
+import com.example.healthcal.ui.components.healthCalTextFieldColors
+import com.example.healthcal.ui.profile.EditProfileScreen
+import com.example.healthcal.ui.profile.ProfileScreen
+import com.example.healthcal.ui.profile.ProfileViewModel
 import com.example.healthcal.ui.water.WaterTrackerScreen
 import com.example.healthcal.ui.water.WaterTrackerViewModel
 import com.example.healthcal.ui.workout.WorkoutTrackerScreen
 import com.example.healthcal.ui.workout.WorkoutViewModel
-import com.example.healthcal.ui.profile.EditProfileScreen
-import com.example.healthcal.ui.profile.ProfileScreen
-import com.example.healthcal.ui.profile.ProfileViewModel
-
-private val Page = androidx.compose.ui.graphics.Color(0xFFFAF9FC)
-private val Violet = androidx.compose.ui.graphics.Color(0xFF7C3AED)
-private val Lilac = androidx.compose.ui.graphics.Color(0xFFF3E8FF)
-private val Ink = androidx.compose.ui.graphics.Color(0xFF1F1B2D)
-private val Muted = androidx.compose.ui.graphics.Color(0xFF8A8496)
 
 @Composable
 fun HomeScreen(
@@ -60,7 +58,7 @@ fun HomeScreen(
     val profileState by profileViewModel.uiState.collectAsStateWithLifecycle()
 
     val totalCalories = state.calories + waterState.totalCalories
-    val dailyCalorieTarget = profileState.profile.targetKalori ?: 2000
+    val dailyCalorieTarget = (profileState.profile.targetKalori ?: 2000).coerceAtLeast(1)
     var tab by remember { mutableIntStateOf(0) }
     var showAdd by remember { mutableStateOf(false) }
     var isAddingArticle by remember { mutableStateOf(false) }
@@ -68,6 +66,7 @@ fun HomeScreen(
     var showProfile by remember { mutableStateOf(false) }
     var showEditProfile by remember { mutableStateOf(false) }
     val tabs = listOf("Beranda", "Makanan", "Minum", "Aktivitas", "Artikel")
+
     LaunchedEffect(state.saved) {
         if (state.saved) {
             showAdd = false
@@ -76,10 +75,13 @@ fun HomeScreen(
     }
 
     Scaffold(
-        containerColor = Page,
+        containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             if (!showProfile && !showEditProfile && !isAddingArticle && selectedArticle == null) {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 4.dp) {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 4.dp
+                ) {
                     tabs.forEachIndexed { index, label ->
                         NavigationBarItem(
                             selected = tab == index,
@@ -90,9 +92,20 @@ fun HomeScreen(
                                 showProfile = false
                                 showEditProfile = false
                             },
-                            icon = { Text(listOf("⌂", "◉", "◒", "↗", "▤")[index], style = MaterialTheme.typography.titleLarge) },
+                            icon = {
+                                Text(
+                                    listOf("⌂", "◉", "◒", "↗", "▤")[index],
+                                    style = MaterialTheme.typography.titleLarge
+                                )
+                            },
                             label = { Text(label, style = MaterialTheme.typography.labelSmall) },
-                            colors = NavigationBarItemDefaults.colors(selectedIconColor = Violet, selectedTextColor = Violet, indicatorColor = Lilac, unselectedIconColor = Muted, unselectedTextColor = Muted)
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         )
                     }
                 }
@@ -100,7 +113,14 @@ fun HomeScreen(
         },
         floatingActionButton = {
             if (!showProfile && !showEditProfile && (tab == 0 || tab == 1)) {
-                FloatingActionButton(onClick = { viewModel.clearFeedback(); showAdd = true }, containerColor = Violet, contentColor = MaterialTheme.colorScheme.onPrimary, shape = RoundedCornerShape(20.dp)) { Text("+", style = MaterialTheme.typography.headlineMedium) }
+                FloatingActionButton(
+                    onClick = { viewModel.clearFeedback(); showAdd = true },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    shape = RoundedCornerShape(20.dp)
+                ) {
+                    Text("+", style = MaterialTheme.typography.headlineMedium)
+                }
             }
         }
     ) { padding ->
@@ -109,7 +129,8 @@ fun HomeScreen(
                 EditProfileScreen(
                     viewModel = profileViewModel,
                     userEmail = email,
-                    onNavigateBack = { showEditProfile = false }
+                    onNavigateBack = { showEditProfile = false },
+                    onProfileClick = { showEditProfile = false }
                 )
             }
             showProfile -> {
@@ -148,60 +169,69 @@ fun HomeScreen(
             }
             tab == 3 -> {
                 Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-                    WorkoutTrackerScreen(viewModel = workoutViewModel)
+                    WorkoutTrackerScreen(
+                        viewModel = workoutViewModel,
+                        onProfileClick = { showProfile = true }
+                    )
                 }
             }
             tab == 2 -> {
                 WaterTrackerScreen(
                     viewModel = waterViewModel,
-                    onSignOut = onSignOut,
+                    onProfileClick = { showProfile = true },
                     modifier = Modifier.padding(padding)
                 )
             }
             else -> {
                 LazyColumn(
-                Modifier.fillMaxSize().padding(padding),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 96.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                item {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        Column {
-                            Text(if (tab == 1) "Catatan makanan" else if (tab == 0) "NutriTrack" else tabs[tab], style = MaterialTheme.typography.headlineSmall, color = Ink, fontWeight = FontWeight.Bold)
-                            Text(if (tab == 1) "Catat dan pantau asupanmu" else "Halo${email?.substringBefore('@')?.let { ", $it" } ?: ""} 👋", color = Muted, style = MaterialTheme.typography.bodyMedium)
-                        }
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(Violet)
-                                .clickable { showProfile = true },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("👤", fontSize = 18.sp)
-                        }
+                    Modifier.fillMaxSize().padding(padding),
+                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 96.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    item {
+                        AppTabHeader(
+                            title = if (tab == 1) "Catatan makanan" else "NutriTrack",
+                            subtitle = if (tab == 1) "Catat dan pantau asupanmu" else "Halo${email?.substringBefore('@')?.let { ", $it" } ?: ""} 👋",
+                            onProfileClick = { showProfile = true }
+                        )
                     }
-                }
-                if (tab == 0) {
+                    if (tab == 0) {
                         item {
-                            Card(shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = Violet), modifier = Modifier.fillMaxWidth()) {
+                            Card(
+                                shape = RoundedCornerShape(28.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
                                 Column(Modifier.padding(22.dp)) {
-                                    Text("KALORI HARI INI", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = .78f))
+                                    Text(
+                                        "KALORI HARI INI",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = .78f)
+                                    )
                                     Spacer(Modifier.height(8.dp))
                                     Row(verticalAlignment = Alignment.Bottom) {
-                                        Text("$totalCalories", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.ExtraBold)
-                                        Text("  /  2.000 kkal", modifier = Modifier.padding(bottom = 6.dp), color = MaterialTheme.colorScheme.onPrimary.copy(alpha = .8f))
+                                        Text(
+                                            "$totalCalories",
+                                            style = MaterialTheme.typography.displaySmall,
+                                            color = MaterialTheme.colorScheme.onPrimary,
+                                            fontWeight = FontWeight.ExtraBold
+                                        )
+                                        Text(
+                                            "  /  %,d kkal".format(dailyCalorieTarget),
+                                            modifier = Modifier.padding(bottom = 6.dp),
+                                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = .8f)
+                                        )
                                     }
                                     Spacer(Modifier.height(12.dp))
                                     LinearProgressIndicator(
-                                        progress = { (totalCalories / 2000f).coerceIn(0f, 1f) },
+                                        progress = { (totalCalories / dailyCalorieTarget.toFloat()).coerceIn(0f, 1f) },
                                         modifier = Modifier.fillMaxWidth().height(8.dp),
                                         color = MaterialTheme.colorScheme.onPrimary,
                                         trackColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = .25f)
                                     )
                                     Spacer(Modifier.height(8.dp))
                                     Text(
-                                        "${(2000 - totalCalories).coerceAtLeast(0)} kkal tersisa dari target harian",
+                                        "${(dailyCalorieTarget - totalCalories).coerceAtLeast(0)} kkal tersisa dari target harian",
                                         color = MaterialTheme.colorScheme.onPrimary.copy(alpha = .88f),
                                         style = MaterialTheme.typography.bodySmall
                                     )
@@ -214,23 +244,24 @@ fun HomeScreen(
                                     title = "Air minum",
                                     value = "${waterState.totalVolumeMl} ml",
                                     note = "Target ${waterState.targetMl} ml",
-                                    modifier = Modifier.weight(1f).clickable { tab = 2 },
+                                    modifier = Modifier.weight(1f),
+                                    onClick = { tab = 2 },
                                     icon = "💧"
                                 )
                                 MetricCard(
                                     title = "Aktivitas",
                                     value = "${workoutState.totalCaloriesBurned} kkal",
                                     note = "${workoutState.totalDurationMinutes} mnt · ${workoutState.workouts.size} sesi",
-                                    modifier = Modifier.weight(1f).clickable { tab = 3 },
+                                    modifier = Modifier.weight(1f),
+                                    onClick = { tab = 3 },
                                     icon = "🏃"
                                 )
                             }
                         }
                         item {
-                            Card(
+                            HealthCalCard(
                                 shape = RoundedCornerShape(20.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                modifier = Modifier.fillMaxWidth().clickable { tab = 4 }
+                                onClick = { tab = 4 }
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -239,31 +270,67 @@ fun HomeScreen(
                                 ) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Box(
-                                            modifier = Modifier.size(42.dp).clip(CircleShape).background(Lilac),
+                                            modifier = Modifier
+                                                .size(42.dp)
+                                                .clip(CircleShape)
+                                                .background(MaterialTheme.colorScheme.primaryContainer),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Text("📖", fontSize = 18.sp)
                                         }
                                         Spacer(Modifier.width(12.dp))
                                         Column {
-                                            Text("Artikel & Resep Sehat", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ink)
-                                            Text("Baca tips diet, hidrasi & olahraga", style = MaterialTheme.typography.bodySmall, color = Muted)
+                                            Text(
+                                                "Artikel & Resep Sehat",
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Text(
+                                                "Baca tips diet, hidrasi & olahraga",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
                                         }
                                     }
-                                    Text("→", color = Violet, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        "→",
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontSize = 20.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
                                 }
                             }
                         }
-                        item { SectionTitle("Makanan hari ini", onClick = { tab = 1 }) }
+                        item {
+                            SectionTitleRow(
+                                title = "Makanan hari ini",
+                                actionLabel = "Lihat semua",
+                                onActionClick = { tab = 1 }
+                            )
+                        }
                     } else {
-                        item { SectionTitle("Asupan hari ini", onClick = { showAdd = true }) }
+                        item {
+                            SectionTitleRow(
+                                title = "Asupan hari ini",
+                                actionLabel = "Tambah",
+                                onActionClick = { showAdd = true }
+                            )
+                        }
                     }
 
                     when {
-                        state.loading -> item { Box(Modifier.fillMaxWidth().padding(28.dp), Alignment.Center) { CircularProgressIndicator(color = Violet) } }
+                        state.loading -> item {
+                            Box(Modifier.fillMaxWidth().padding(28.dp), Alignment.Center) {
+                                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                            }
+                        }
                         state.error != null -> item {
                             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
-                                Column(Modifier.padding(16.dp)) { Text(state.error ?: "", color = MaterialTheme.colorScheme.onErrorContainer); TextButton(onClick = viewModel::refresh) { Text("Coba lagi") } }
+                                Column(Modifier.padding(16.dp)) {
+                                    Text(state.error ?: "", color = MaterialTheme.colorScheme.onErrorContainer)
+                                    TextButton(onClick = viewModel::refresh) { Text("Coba lagi") }
+                                }
                             }
                         }
                         state.foods.isEmpty() -> item { EmptyFoodCard(onAdd = { showAdd = true }) }
@@ -271,11 +338,17 @@ fun HomeScreen(
                     }
 
                     if (tab == 0) {
-                        item { SectionTitle("Minuman hari ini", onClick = { tab = 2 }) }
+                        item {
+                            SectionTitleRow(
+                                title = "Minuman hari ini",
+                                actionLabel = "Lihat semua",
+                                onActionClick = { tab = 2 }
+                            )
+                        }
                         when {
                             waterState.loading -> item {
                                 Box(Modifier.fillMaxWidth().padding(28.dp), Alignment.Center) {
-                                    CircularProgressIndicator(color = Violet)
+                                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                                 }
                             }
                             waterState.error != null -> item {
@@ -294,11 +367,17 @@ fun HomeScreen(
                             }
                         }
 
-                        item { SectionTitle("Aktivitas hari ini", onClick = { tab = 3 }) }
+                        item {
+                            SectionTitleRow(
+                                title = "Aktivitas hari ini",
+                                actionLabel = "Lihat semua",
+                                onActionClick = { tab = 3 }
+                            )
+                        }
                         when {
                             workoutState.loading -> item {
                                 Box(Modifier.fillMaxWidth().padding(28.dp), Alignment.Center) {
-                                    CircularProgressIndicator(color = Violet)
+                                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                                 }
                             }
                             workoutState.error != null -> item {
@@ -321,6 +400,7 @@ fun HomeScreen(
             }
         }
     }
+
     if (showAdd) {
         AddFoodDialog(
             saving = state.saving,
@@ -337,121 +417,163 @@ private fun MetricCard(
     value: String = "—",
     note: String = "Tracker belum terhubung",
     modifier: Modifier = Modifier,
+    onClick: () -> Unit,
     icon: String
 ) {
-    Card(modifier, shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+    HealthCalCard(
+        modifier = modifier,
+        shape = RoundedCornerShape(22.dp),
+        onClick = onClick
+    ) {
         Column(Modifier.padding(16.dp)) {
             Text(icon, style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(8.dp))
-            Text(title, color = Muted, style = MaterialTheme.typography.labelMedium)
-            Text(value, color = Ink, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            Text(note, color = Muted, style = MaterialTheme.typography.bodySmall)
+            Text(title, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+            Text(value, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text(note, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         }
     }
 }
 
 @Composable
-private fun SectionTitle(title: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(title, style = MaterialTheme.typography.titleLarge, color = Ink, fontWeight = FontWeight.SemiBold)
-        TextButton(onClick = onClick) { Text("Lihat semua", color = Violet) }
-    }
-}
-
-@Composable
 private fun EmptyFoodCard(onAdd: () -> Unit) {
-    Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
+    HealthCalCard(shape = RoundedCornerShape(22.dp)) {
         Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(52.dp).background(Lilac, CircleShape), Alignment.Center) { Text("🍽", style = MaterialTheme.typography.titleLarge) }
-            Spacer(Modifier.height(12.dp)); Text("Belum ada makanan", color = Ink, fontWeight = FontWeight.SemiBold)
-            Text("Mulai catat asupanmu hari ini", color = Muted, style = MaterialTheme.typography.bodySmall)
-            TextButton(onClick = onAdd) { Text("Tambah makanan", color = Violet) }
+            Box(
+                Modifier
+                    .size(52.dp)
+                    .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                Alignment.Center
+            ) {
+                Text("🍽", style = MaterialTheme.typography.titleLarge)
+            }
+            Spacer(Modifier.height(12.dp))
+            Text("Belum ada makanan", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+            Text("Mulai catat asupanmu hari ini", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = onAdd) { Text("Tambah makanan", color = MaterialTheme.colorScheme.primary) }
         }
     }
 }
 
 @Composable
 private fun FoodRow(food: FoodLog) {
-    Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+    HealthCalCard(shape = RoundedCornerShape(18.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Column(Modifier.weight(1f)) {
-                Text(food.foodName, color = Ink, fontWeight = FontWeight.SemiBold)
-                Text("${food.kategori}  ·  ${food.portion ?: 1.0} porsi", color = Muted, style = MaterialTheme.typography.bodySmall)
-                val macros = listOfNotNull(food.protein?.let { "P ${it.toInt()}g" }, food.karbohidrat?.let { "K ${it.toInt()}g" }, food.lemak?.let { "L ${it.toInt()}g" }).joinToString("   ")
-                if (macros.isNotBlank()) Text(macros, color = Violet, style = MaterialTheme.typography.labelSmall)
+                Text(food.foodName, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "${food.kategori}  ·  ${food.portion ?: 1.0} porsi",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
+                )
+                val macros = listOfNotNull(
+                    food.protein?.let { "P ${it.toInt()}g" },
+                    food.karbohidrat?.let { "K ${it.toInt()}g" },
+                    food.lemak?.let { "L ${it.toInt()}g" }
+                ).joinToString("   ")
+                if (macros.isNotBlank()) {
+                    Text(macros, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                }
             }
-            Text("${food.kalori.toInt()} kkal", color = Violet, fontWeight = FontWeight.Bold)
+            Text("${food.kalori.toInt()} kkal", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
         }
     }
 }
+
 @Composable
 private fun EmptyHomeDrinkCard(onAdd: () -> Unit) {
-    Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
+    HealthCalCard(shape = RoundedCornerShape(22.dp)) {
         Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(52.dp).background(Lilac, CircleShape), Alignment.Center) { Text("💧", style = MaterialTheme.typography.titleLarge) }
+            Box(
+                Modifier
+                    .size(52.dp)
+                    .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                Alignment.Center
+            ) {
+                Text("💧", style = MaterialTheme.typography.titleLarge)
+            }
             Spacer(Modifier.height(12.dp))
-            Text("Belum ada minuman", color = Ink, fontWeight = FontWeight.SemiBold)
-            Text("Mulai catat hidrasimu hari ini", color = Muted, style = MaterialTheme.typography.bodySmall)
-            TextButton(onClick = onAdd) { Text("Tambah minuman", color = Violet) }
+            Text("Belum ada minuman", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+            Text("Mulai catat hidrasimu hari ini", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = onAdd) { Text("Tambah minuman", color = MaterialTheme.colorScheme.primary) }
         }
     }
 }
 
 @Composable
 private fun HomeDrinkRow(drink: DrinkLog, onClick: () -> Unit) {
-    Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        modifier = Modifier.fillMaxWidth().clickable { onClick() }
-    ) {
-        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+    HealthCalCard(shape = RoundedCornerShape(18.dp), onClick = onClick) {
+        Row(
+            Modifier.fillMaxWidth().padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Column(Modifier.weight(1f)) {
-                Text(drink.namaMinuman, color = Ink, fontWeight = FontWeight.SemiBold)
+                Text(drink.namaMinuman, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                 val jam = drink.waktuKonsumsi?.substringAfter("T")?.take(5) ?: ""
                 val subtitle = listOfNotNull(drink.kategori, jam.takeIf { it.isNotBlank() }).joinToString("  ·  ")
-                Text(subtitle, color = Muted, style = MaterialTheme.typography.bodySmall)
+                Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 if (drink.kalori > 0) {
-                    Text("${drink.kalori.toInt()} kkal", color = Violet, style = MaterialTheme.typography.labelSmall)
+                    Text("${drink.kalori.toInt()} kkal", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
                 }
             }
-            Text("${drink.volume.toInt()} ml", color = Violet, fontWeight = FontWeight.Bold)
+            Text("${drink.volume.toInt()} ml", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
         }
     }
 }
+
 @Composable
 private fun EmptyHomeWorkoutCard(onAdd: () -> Unit) {
-    Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
+    HealthCalCard(shape = RoundedCornerShape(22.dp)) {
         Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(52.dp).background(Lilac, CircleShape), Alignment.Center) { Text("🏃", style = MaterialTheme.typography.titleLarge) }
+            Box(
+                Modifier
+                    .size(52.dp)
+                    .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                Alignment.Center
+            ) {
+                Text("🏃", style = MaterialTheme.typography.titleLarge)
+            }
             Spacer(Modifier.height(12.dp))
-            Text("Belum ada aktivitas", color = Ink, fontWeight = FontWeight.SemiBold)
-            Text("Mulai catat olahragamu hari ini", color = Muted, style = MaterialTheme.typography.bodySmall)
-            TextButton(onClick = onAdd) { Text("Tambah aktivitas", color = Violet) }
+            Text("Belum ada aktivitas", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+            Text("Mulai catat olahragamu hari ini", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = onAdd) { Text("Tambah aktivitas", color = MaterialTheme.colorScheme.primary) }
         }
     }
 }
+
 @Composable
 private fun HomeWorkoutRow(workout: WorkoutLog, onClick: () -> Unit) {
-    Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        modifier = Modifier.fillMaxWidth().clickable { onClick() }
-    ) {
-        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+    HealthCalCard(shape = RoundedCornerShape(18.dp), onClick = onClick) {
+        Row(
+            Modifier.fillMaxWidth().padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Column(Modifier.weight(1f)) {
-                Text(workout.activityName, color = Ink, fontWeight = FontWeight.SemiBold)
+                Text(workout.activityName, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                 val subtitle = listOfNotNull(
                     workout.intensitas,
                     "${workout.durationMinutes} mnt"
                 ).joinToString("  ·  ")
-                Text(subtitle, color = Muted, style = MaterialTheme.typography.bodySmall)
+                Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
-            Text("${workout.caloriesBurned.toInt()} kkal", color = Violet, fontWeight = FontWeight.Bold)
+            Text("${workout.caloriesBurned.toInt()} kkal", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
         }
     }
 }
+
 @Composable
-private fun AddFoodDialog(saving: Boolean, error: String?, onDismiss: () -> Unit, onSave: (String, String, Double, String, Double?, Double?, Double?) -> Unit) {
+private fun AddFoodDialog(
+    saving: Boolean,
+    error: String?,
+    onDismiss: () -> Unit,
+    onSave: (String, String, Double, String, Double?, Double?, Double?) -> Unit
+) {
     var name by remember { mutableStateOf("") }
     var meal by remember { mutableStateOf("Sarapan") }
     var calories by remember { mutableStateOf("") }
@@ -460,18 +582,30 @@ private fun AddFoodDialog(saving: Boolean, error: String?, onDismiss: () -> Unit
     var protein by remember { mutableStateOf("") }
     var fat by remember { mutableStateOf("") }
     val caloriesValue = calories.toDoubleOrNull()
+
     AlertDialog(
         onDismissRequest = { if (!saving) onDismiss() },
-        title = { Text("Tambah makanan", color = Ink, fontWeight = FontWeight.Bold) },
+        title = { Text("Tambah makanan", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold) },
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = 520.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 val scrollState = rememberScrollState()
-                Column(Modifier.weight(1f, fill = false).padding(end = 2.dp).verticalScroll(scrollState), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    Modifier.weight(1f, fill = false).padding(end = 2.dp).verticalScroll(scrollState),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     Field("Nama makanan", name, onChange = { name = it })
-                    Text("Waktu makan", color = Muted, style = MaterialTheme.typography.labelMedium)
+                    Text("Waktu makan", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("Sarapan", "Makan Siang", "Makan Malam", "Camilan").forEach { option ->
-                            FilterChip(selected = meal == option, onClick = { meal = option }, label = { Text(option, maxLines = 1) })
+                            FilterChip(
+                                selected = meal == option,
+                                onClick = { meal = option },
+                                label = { Text(option, maxLines = 1) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+                                )
+                            )
                         }
                     }
                     Field("Kalori (kkal)", calories, onChange = { calories = it }, numeric = true)
@@ -486,12 +620,35 @@ private fun AddFoodDialog(saving: Boolean, error: String?, onDismiss: () -> Unit
             }
         },
         confirmButton = {
-            Button(onClick = { onSave(name.trim(), meal, caloriesValue ?: 0.0, portion, carbs.toDoubleOrNull(), protein.toDoubleOrNull(), fat.toDoubleOrNull()) }, enabled = !saving && name.isNotBlank() && caloriesValue != null && caloriesValue >= 0) {
-                if (saving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Simpan")
+            Button(
+                onClick = {
+                    onSave(
+                        name.trim(),
+                        meal,
+                        caloriesValue ?: 0.0,
+                        portion,
+                        carbs.toDoubleOrNull(),
+                        protein.toDoubleOrNull(),
+                        fat.toDoubleOrNull()
+                    )
+                },
+                enabled = !saving && name.isNotBlank() && caloriesValue != null && caloriesValue >= 0,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
+            ) {
+                if (saving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                else Text("Simpan")
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !saving) { Text("Batal") } },
-        shape = RoundedCornerShape(28.dp), containerColor = MaterialTheme.colorScheme.surface
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !saving) {
+                Text("Batal", color = MaterialTheme.colorScheme.primary)
+            }
+        },
+        shape = RoundedCornerShape(28.dp),
+        containerColor = MaterialTheme.colorScheme.surface
     )
 }
 
@@ -510,6 +667,7 @@ private fun Field(
         label = { Text(label) },
         singleLine = true,
         shape = RoundedCornerShape(16.dp),
+        colors = healthCalTextFieldColors(),
         keyboardOptions = KeyboardOptions(keyboardType = if (numeric) KeyboardType.Decimal else KeyboardType.Text)
     )
 }
