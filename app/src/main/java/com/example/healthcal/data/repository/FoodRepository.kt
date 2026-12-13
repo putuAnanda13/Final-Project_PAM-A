@@ -19,6 +19,7 @@ import java.util.Locale
 class FoodRepository {
     private val http = OkHttpClient()
     private val json = Json { ignoreUnknownKeys = true }
+
     fun getToday(): List<FoodLog> {
         val token = requireToken()
         val calendar = Calendar.getInstance().apply {
@@ -59,6 +60,49 @@ class FoodRepository {
         http.newCall(request(url, token).post(body).addHeader("Prefer", "return=minimal").build()).execute().use { response ->
             val message = response.body?.string().orEmpty()
             check(response.isSuccessful) { "Gagal menyimpan makanan (${response.code}): $message" }
+        }
+    }
+
+    fun update(
+        id: Long,
+        foodName: String,
+        category: String,
+        calories: Double,
+        portion: String,
+        carbs: Double?,
+        protein: Double?,
+        fat: Double?,
+        consumedAt: String
+    ) {
+        val token = requireToken()
+        val item = NewFoodLog(
+            foodName = foodName,
+            kategori = category,
+            portion = portion.replace(',', '.').toDoubleOrNull(),
+            kalori = calories,
+            protein = protein,
+            karbohidrat = carbs,
+            lemak = fat,
+            consumedAt = consumedAt
+        )
+        val body = json.encodeToString(item).toRequestBody("application/json".toMediaType())
+        val url = "${BuildConfig.SUPABASE_URL.trimEnd('/')}/rest/v1/makanan".toHttpUrl().newBuilder()
+            .addQueryParameter("id", "eq.$id")
+            .build()
+        http.newCall(request(url.toString(), token).patch(body).addHeader("Prefer", "return=minimal").build()).execute().use { response ->
+            val message = response.body?.string().orEmpty()
+            check(response.isSuccessful) { "Gagal memperbarui makanan (${response.code}): $message" }
+        }
+    }
+
+    fun delete(id: Long) {
+        val token = requireToken()
+        val url = "${BuildConfig.SUPABASE_URL.trimEnd('/')}/rest/v1/makanan".toHttpUrl().newBuilder()
+            .addQueryParameter("id", "eq.$id")
+            .build()
+        http.newCall(request(url.toString(), token).delete().addHeader("Prefer", "return=minimal").build()).execute().use { response ->
+            val message = response.body?.string().orEmpty()
+            check(response.isSuccessful) { "Gagal menghapus makanan (${response.code}): $message" }
         }
     }
 

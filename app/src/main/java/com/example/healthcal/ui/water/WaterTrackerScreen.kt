@@ -57,6 +57,36 @@ fun WaterTrackerScreen(
             }
 
             item {
+                HealthCalCard(shape = RoundedCornerShape(22.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(18.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(
+                                "TOTAL KALORI MINUMAN",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                "${state.totalCalories} kkal",
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        Text(
+                            "${state.drinks.size} item",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            item {
                 SectionTitleRow(
                     title = "Minuman hari ini",
                     actionLabel = "Tambah",
@@ -92,16 +122,6 @@ fun WaterTrackerScreen(
                     )
                 }
             }
-        }
-
-        FloatingActionButton(
-            onClick = { viewModel.clearFeedback(); showAddDialog = true },
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            shape = RoundedCornerShape(20.dp),
-            modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp)
-        ) {
-            Text("+", style = MaterialTheme.typography.headlineMedium)
         }
     }
 
