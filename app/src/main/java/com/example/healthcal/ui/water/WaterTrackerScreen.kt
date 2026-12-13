@@ -93,16 +93,6 @@ fun WaterTrackerScreen(
                 }
             }
         }
-
-        FloatingActionButton(
-            onClick = { viewModel.clearFeedback(); showAddDialog = true },
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            shape = RoundedCornerShape(20.dp),
-            modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp)
-        ) {
-            Text("+", style = MaterialTheme.typography.headlineMedium)
-        }
     }
 
     if (showAddDialog) {

@@ -44,7 +44,7 @@ fun ArticleListScreen(
         ) {
             item {
                 AppTabHeader(
-                    eyebrow = "NUTRITRACK",
+                    eyebrow = "HealthCal",
                     title = "Artikel & Resep",
                     subtitle = "Panduan nutrisi, hidrasi & olahraga",
                     onProfileClick = onProfileClick
