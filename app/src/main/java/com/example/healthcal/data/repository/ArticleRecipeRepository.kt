@@ -10,10 +10,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -203,6 +206,64 @@ class ArticleRecipeRepository {
             }
 
             error("Gagal mempublikasikan artikel (${response.code}): $responseBody")
+        }
+    }
+
+    suspend fun updateArticle(
+        id: Long,
+        title: String,
+        category: String,
+        summary: String?,
+        content: String,
+        imageUrl: String?
+    ): Article = withContext(Dispatchers.IO) {
+        val token = TokenManager.getAccessToken() ?: error("Sesi berakhir. Silakan login kembali.")
+        val url = "${BuildConfig.SUPABASE_URL.trimEnd('/')}/rest/v1/artikel_kesehatan".toHttpUrl().newBuilder()
+            .addQueryParameter("id", "eq.$id")
+            .build()
+
+        val payload = buildJsonObject {
+            put("judul", title.trim())
+            put("kategori", category)
+            if (summary.isNullOrBlank()) put("ringkasan", JsonNull) else put("ringkasan", summary.trim())
+            put("konten", content.trim())
+            if (imageUrl.isNullOrBlank()) put("gambar_url", JsonNull) else put("gambar_url", imageUrl)
+        }
+
+        val request = Request.Builder()
+            .url(url)
+            .header("apikey", BuildConfig.SUPABASE_ANON_KEY)
+            .header("Authorization", "Bearer $token")
+            .header("Content-Type", "application/json")
+            .header("Prefer", "return=representation")
+            .patch(payload.toString().toRequestBody("application/json".toMediaType()))
+            .build()
+
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            check(response.isSuccessful) { "Gagal memperbarui artikel (${response.code}): $body" }
+            val list = json.decodeFromString<List<Article>>(body)
+            list.firstOrNull() ?: error("Artikel tidak ditemukan atau Anda tidak memiliki izin.")
+        }
+    }
+
+    suspend fun deleteArticle(id: Long) = withContext(Dispatchers.IO) {
+        val token = TokenManager.getAccessToken() ?: error("Sesi berakhir. Silakan login kembali.")
+        val url = "${BuildConfig.SUPABASE_URL.trimEnd('/')}/rest/v1/artikel_kesehatan".toHttpUrl().newBuilder()
+            .addQueryParameter("id", "eq.$id")
+            .build()
+
+        val request = Request.Builder()
+            .url(url)
+            .header("apikey", BuildConfig.SUPABASE_ANON_KEY)
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .delete()
+            .build()
+
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            check(response.isSuccessful) { "Gagal menghapus artikel (${response.code}): $body" }
         }
     }
 }

@@ -62,6 +62,7 @@ fun HomeScreen(
     var tab by remember { mutableIntStateOf(0) }
     var showAdd by remember { mutableStateOf(false) }
     var isAddingArticle by remember { mutableStateOf(false) }
+    var editingArticle by remember { mutableStateOf<Article?>(null) }
     var selectedArticle by remember { mutableStateOf<Article?>(null) }
     var showProfile by remember { mutableStateOf(false) }
     var showEditProfile by remember { mutableStateOf(false) }
@@ -77,7 +78,7 @@ fun HomeScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            if (!showProfile && !showEditProfile && !isAddingArticle && selectedArticle == null) {
+            if (!showProfile && !showEditProfile && !isAddingArticle && editingArticle == null && selectedArticle == null) {
                 NavigationBar(
                     containerColor = MaterialTheme.colorScheme.surface,
                     tonalElevation = 4.dp
@@ -88,6 +89,7 @@ fun HomeScreen(
                             onClick = {
                                 tab = index
                                 isAddingArticle = false
+                                editingArticle = null
                                 selectedArticle = null
                                 showProfile = false
                                 showEditProfile = false
@@ -143,11 +145,15 @@ fun HomeScreen(
                 )
             }
             tab == 4 -> {
-                if (isAddingArticle) {
+                if (isAddingArticle || editingArticle != null) {
                     AddArticleScreen(
                         viewModel = articleViewModel,
+                        editingArticle = editingArticle,
                         userEmail = email,
-                        onNavigateBack = { isAddingArticle = false },
+                        onNavigateBack = {
+                            isAddingArticle = false
+                            editingArticle = null
+                        },
                         onProfileClick = { showProfile = true }
                     )
                 } else if (selectedArticle != null) {
@@ -160,7 +166,11 @@ fun HomeScreen(
                 } else {
                     ArticleListScreen(
                         viewModel = articleViewModel,
-                        onNavigateToAddArticle = { isAddingArticle = true },
+                        onNavigateToAddArticle = {
+                            editingArticle = null
+                            isAddingArticle = true
+                        },
+                        onEditArticle = { editingArticle = it },
                         onArticleClick = { selectedArticle = it },
                         onProfileClick = { showProfile = true },
                         modifier = Modifier.padding(padding)

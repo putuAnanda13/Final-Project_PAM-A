@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.healthcal.data.local.TokenManager
 import com.example.healthcal.data.model.Article
 import com.example.healthcal.data.model.NewArticle
 import com.example.healthcal.data.repository.ArticleRecipeRepository
@@ -16,14 +17,23 @@ import kotlinx.coroutines.launch
 data class ArticleRecipeUiState(
     val isLoading: Boolean = false,
     val isSubmitting: Boolean = false,
+    val isDeleting: Boolean = false,
     val uploadProgressMessage: String? = null,
     val articles: List<Article> = emptyList(),
+    val currentUserId: String? = TokenManager.getUserId(),
     val selectedCategory: String? = null,
     val searchQuery: String = "",
     val error: String? = null,
     val saveSuccess: Boolean = false,
+    val deleteSuccess: Boolean = false,
     val selectedArticleDetail: Article? = null
-)
+) {
+    val myArticles: List<Article>
+        get() = if (currentUserId.isNullOrBlank()) emptyList() else articles.filter { it.userId == currentUserId }
+
+    val otherArticles: List<Article>
+        get() = if (currentUserId.isNullOrBlank()) articles else articles.filter { it.userId != currentUserId }
+}
 
 class ArticleRecipeViewModel(
     private val repository: ArticleRecipeRepository = ArticleRecipeRepository()
@@ -44,12 +54,14 @@ class ArticleRecipeViewModel(
             try {
                 val category = _uiState.value.selectedCategory
                 val query = _uiState.value.searchQuery
+                val userId = TokenManager.getUserId()
                 val allArticles = repository.getArticles(category = category, query = query)
 
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        articles = allArticles
+                        articles = allArticles,
+                        currentUserId = userId
                     )
                 }
             } catch (e: Exception) {
@@ -155,6 +167,102 @@ class ArticleRecipeViewModel(
         }
     }
 
+    fun updateArticle(
+        context: Context,
+        articleId: Long,
+        existingImageUrl: String?,
+        newImageUri: Uri?,
+        title: String,
+        category: String,
+        summary: String,
+        content: String
+    ) {
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isSubmitting = true,
+                    uploadProgressMessage = "Menyiapkan pembaruan artikel...",
+                    error = null,
+                    saveSuccess = false
+                )
+            }
+
+            try {
+                var finalImageUrl = existingImageUrl
+
+                if (newImageUri != null) {
+                    _uiState.update { it.copy(uploadProgressMessage = "Mengunggah gambar baru ke Cloud Storage...") }
+                    val contentResolver = context.contentResolver
+                    val inputStream = contentResolver.openInputStream(newImageUri)
+                    val bytes = inputStream?.readBytes() ?: error("Gagal membaca file gambar")
+                    inputStream.close()
+
+                    val mimeType = contentResolver.getType(newImageUri) ?: "image/jpeg"
+                    val fileName = "article_cover_${System.currentTimeMillis()}.jpg"
+
+                    finalImageUrl = repository.uploadArticleImage(
+                        bytes = bytes,
+                        fileName = fileName,
+                        mimeType = mimeType
+                    )
+                }
+
+                _uiState.update { it.copy(uploadProgressMessage = "Menyimpan perubahan artikel...") }
+                val updated = repository.updateArticle(
+                    id = articleId,
+                    title = title,
+                    category = category,
+                    summary = summary,
+                    content = content,
+                    imageUrl = finalImageUrl
+                )
+
+                _uiState.update { state ->
+                    state.copy(
+                        isSubmitting = false,
+                        uploadProgressMessage = null,
+                        saveSuccess = true,
+                        selectedArticleDetail = if (state.selectedArticleDetail?.id == articleId) updated else state.selectedArticleDetail
+                    )
+                }
+
+                loadArticles()
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isSubmitting = false,
+                        uploadProgressMessage = null,
+                        error = e.message ?: "Terjadi kesalahan saat memperbarui artikel"
+                    )
+                }
+            }
+        }
+    }
+
+    fun deleteArticle(articleId: Long) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isDeleting = true, error = null, deleteSuccess = false) }
+            try {
+                repository.deleteArticle(articleId)
+                _uiState.update { state ->
+                    state.copy(
+                        isDeleting = false,
+                        deleteSuccess = true,
+                        selectedArticleDetail = if (state.selectedArticleDetail?.id == articleId) null else state.selectedArticleDetail
+                    )
+                }
+                loadArticles()
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isDeleting = false,
+                        error = e.message ?: "Gagal menghapus artikel"
+                    )
+                }
+            }
+        }
+    }
+
     fun viewArticleDetail(article: Article) {
         _uiState.update { it.copy(selectedArticleDetail = article) }
     }
@@ -167,6 +275,10 @@ class ArticleRecipeViewModel(
 
     fun resetSaveSuccess() {
         _uiState.update { it.copy(saveSuccess = false) }
+    }
+
+    fun resetDeleteSuccess() {
+        _uiState.update { it.copy(deleteSuccess = false) }
     }
 
     fun clearError() {

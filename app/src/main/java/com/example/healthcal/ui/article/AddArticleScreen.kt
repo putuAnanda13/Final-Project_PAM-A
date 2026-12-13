@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.healthcal.data.model.Article
 import com.example.healthcal.ui.components.HealthCalCard
 import com.example.healthcal.ui.components.HealthCalTopBar
 import com.example.healthcal.ui.components.healthCalTextFieldColors
@@ -31,18 +32,20 @@ import com.example.healthcal.ui.components.healthCalTextFieldColors
 @Composable
 fun AddArticleScreen(
     viewModel: ArticleRecipeViewModel,
+    editingArticle: Article? = null,
     userEmail: String? = null,
     onNavigateBack: () -> Unit,
     onProfileClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
+    val isEditMode = editingArticle != null
 
-    var imageUri by remember { mutableStateOf<Uri?>(null) }
-    var title by remember { mutableStateOf("") }
-    var selectedCategory by remember { mutableStateOf("Nutrition") }
-    var summary by remember { mutableStateOf("") }
-    var content by remember { mutableStateOf("") }
+    var imageUri by remember(editingArticle?.id) { mutableStateOf<Uri?>(null) }
+    var title by remember(editingArticle?.id) { mutableStateOf(editingArticle?.judul.orEmpty()) }
+    var selectedCategory by remember(editingArticle?.id) { mutableStateOf(editingArticle?.kategori ?: "Nutrition") }
+    var summary by remember(editingArticle?.id) { mutableStateOf(editingArticle?.ringkasan.orEmpty()) }
+    var content by remember(editingArticle?.id) { mutableStateOf(editingArticle?.konten.orEmpty()) }
 
     val filePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -54,7 +57,8 @@ fun AddArticleScreen(
 
     LaunchedEffect(uiState.saveSuccess) {
         if (uiState.saveSuccess) {
-            Toast.makeText(context, "Artikel berhasil dipublikasikan!", Toast.LENGTH_SHORT).show()
+            val message = if (isEditMode) "Artikel berhasil diperbarui!" else "Artikel berhasil dipublikasikan!"
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
             viewModel.resetSaveSuccess()
             onNavigateBack()
         }
@@ -85,7 +89,7 @@ fun AddArticleScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             HealthCalTopBar(
-                title = "Tambah Artikel",
+                title = if (isEditMode) "Edit Artikel" else "Tambah Artikel",
                 onNavigateBack = onNavigateBack,
                 onProfileClick = onProfileClick
             )
@@ -106,15 +110,28 @@ fun AddArticleScreen(
                                 Toast.makeText(context, "Isi konten artikel wajib diisi", Toast.LENGTH_SHORT).show()
                                 return@Button
                             }
-                            viewModel.publishArticle(
-                                context = context,
-                                imageUri = imageUri,
-                                title = title,
-                                category = selectedCategory,
-                                summary = summary,
-                                content = content,
-                                authorName = authorName
-                            )
+                            if (editingArticle != null) {
+                                viewModel.updateArticle(
+                                    context = context,
+                                    articleId = editingArticle.id,
+                                    existingImageUrl = editingArticle.imageUrl,
+                                    newImageUri = imageUri,
+                                    title = title,
+                                    category = selectedCategory,
+                                    summary = summary,
+                                    content = content
+                                )
+                            } else {
+                                viewModel.publishArticle(
+                                    context = context,
+                                    imageUri = imageUri,
+                                    title = title,
+                                    category = selectedCategory,
+                                    summary = summary,
+                                    content = content,
+                                    authorName = authorName
+                                )
+                            }
                         },
                         enabled = !uiState.isSubmitting && title.isNotBlank() && content.isNotBlank(),
                         modifier = Modifier
@@ -145,7 +162,11 @@ fun AddArticleScreen(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("⤒", fontSize = 18.sp, fontWeight = FontWeight.Bold)
                                 Spacer(Modifier.width(8.dp))
-                                Text("Publikasikan Artikel", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    if (isEditMode) "Simpan Perubahan" else "Publikasikan Artikel",
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
                             }
                         }
                     }
@@ -208,9 +229,10 @@ fun AddArticleScreen(
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        if (imageUri != null) {
+                        val previewImage: Any? = imageUri ?: editingArticle?.imageUrl?.takeIf { it.isNotBlank() }
+                        if (previewImage != null) {
                             AsyncImage(
-                                model = imageUri,
+                                model = previewImage,
                                 contentDescription = "Sampul artikel",
                                 modifier = Modifier.fillMaxSize(),
                                 contentScale = ContentScale.Crop

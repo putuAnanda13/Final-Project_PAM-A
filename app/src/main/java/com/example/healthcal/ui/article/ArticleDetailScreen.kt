@@ -83,7 +83,7 @@ fun ArticleDetailScreen(
                         .align(Alignment.TopStart)
                 ) {
                     Text(
-                        text = "• ${article.kategori}",
+                        text = "• ${article.kategoriLabel}",
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
