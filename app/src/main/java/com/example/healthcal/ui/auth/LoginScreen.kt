@@ -72,7 +72,7 @@ fun LoginScreen(viewModel: AuthViewModel) {
             }
             Spacer(Modifier.height(22.dp))
             Text(
-                "NutriTrack",
+                "HealthCal",
                 color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
